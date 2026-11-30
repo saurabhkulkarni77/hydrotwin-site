@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "generated_at": "2026-11-25T09:16:45Z",
+  "generated_at": "2026-11-30T22:42:48Z",
   "repo": "saurabhkulkarni77/hydrotwin-site",
   "links": {
     "repo": "https://github.com/saurabhkulkarni77/hydrotwin-site",
@@ -348,7 +348,7 @@
       "title": "MLOps monitor: drift threshold breaches detected",
       "state": "open",
       "url": "https://github.com/saurabhkulkarni77/hydrotwin-site/issues/1",
-      "updated_at": "2026-11-23T21:31:02Z"
+      "updated_at": "2026-11-30T22:42:06Z"
     }
   },
   "workflows": [
@@ -366,14 +366,14 @@
       "file": ".github/workflows/monitor.yml",
       "name": "MLOps monitor \u2014 drift & freshness",
       "latest": {
-        "run_id": 45270341888,
+        "run_id": 46529578382,
         "title": "MLOps monitor \u2014 drift & freshness",
         "event": "schedule",
         "status": "completed",
         "conclusion": "success",
-        "created_at": "2026-11-23T21:30:24Z",
-        "updated_at": "2026-11-23T21:31:06Z",
-        "url": "https://github.com/saurabhkulkarni77/hydrotwin-site/actions/runs/45270341888"
+        "created_at": "2026-11-30T22:41:30Z",
+        "updated_at": "2026-11-30T22:42:10Z",
+        "url": "https://github.com/saurabhkulkarni77/hydrotwin-site/actions/runs/46529578382"
       }
     },
     {
