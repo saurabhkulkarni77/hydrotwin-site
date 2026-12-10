@@ -3,196 +3,160 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>MECH 1208 Course Evaluation Tracker</title>
+<title>MECH 1208 Course Evaluation Export</title>
+<script src="https://alcdn.msauth.net/browser/2.38.0/js/msal-browser.min.js"></script>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
-  body { font-family: -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; background: #f4f6f9; color: #1c2733; padding: 24px 16px 60px; }
-  .wrap { max-width: 920px; margin: 0 auto; }
-  h1 { font-size: 26px; margin-bottom: 4px; }
-  .sub { color: #5a6b7a; margin-bottom: 20px; font-size: 15px; }
-  .card { background: #fff; border: 1px solid #dde4ec; border-radius: 12px; padding: 18px; margin-bottom: 18px; box-shadow: 0 1px 3px rgba(20,40,60,.05); }
-  .row { display: flex; gap: 10px; flex-wrap: wrap; }
-  input[type=text], input[type=email], input[type=date], input[type=search] {
-    padding: 10px 12px; border: 1px solid #c6d2de; border-radius: 8px; font-size: 15px; flex: 1 1 180px; min-width: 0;
-  }
-  input:focus { outline: 2px solid #2f6fb2; border-color: transparent; }
-  button { padding: 10px 18px; border: 0; border-radius: 8px; font-size: 15px; cursor: pointer; background: #1f4e79; color: #fff; font-weight: 600; }
-  button:hover { background: #2a639a; }
-  button.secondary { background: #e8eef4; color: #1f4e79; }
-  button.secondary:hover { background: #d7e2ec; }
-  button.danger { background: none; color: #b3261e; padding: 4px 8px; font-weight: 500; }
-  .stats { display: flex; gap: 14px; flex-wrap: wrap; margin-bottom: 18px; }
-  .stat { background: #fff; border: 1px solid #dde4ec; border-radius: 12px; padding: 14px 20px; flex: 1 1 150px; text-align: center; }
-  .stat .n { font-size: 30px; font-weight: 700; color: #1f4e79; }
-  .stat .l { color: #5a6b7a; font-size: 13px; margin-top: 2px; }
+  body { font-family: -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; background: #f4f6f9; color: #1c2733; padding: 40px 16px 60px; }
+  .wrap { max-width: 760px; margin: 0 auto; text-align: center; }
+  h1 { font-size: 26px; margin-bottom: 8px; }
+  .sub { color: #5a6b7a; margin-bottom: 30px; font-size: 15px; line-height: 1.55; }
+  .buttons { display: flex; gap: 14px; justify-content: center; flex-wrap: wrap; margin-bottom: 18px; }
+  button { padding: 15px 30px; border: 0; border-radius: 10px; font-size: 17px; font-weight: 600; cursor: pointer; background: #1f4e79; color: #fff; }
+  button:hover:not(:disabled) { background: #2a639a; }
+  button:disabled { background: #b9c7d4; cursor: not-allowed; }
+  #btnExport { background: #1e7a34; }
+  #btnExport:hover:not(:disabled) { background: #259544; }
+  #btnExport:disabled { background: #b9c7d4; }
+  #status { min-height: 24px; font-size: 15px; color: #41576a; margin-bottom: 22px; }
+  #status.err { color: #b3261e; }
+  #status.ok { color: #1e7a34; }
+  .card { background: #fff; border: 1px solid #dde4ec; border-radius: 12px; padding: 8px 18px; text-align: left; display: none; }
   table { width: 100%; border-collapse: collapse; font-size: 15px; }
-  th { text-align: left; padding: 10px 8px; border-bottom: 2px solid #dde4ec; color: #41576a; font-size: 13px; text-transform: uppercase; letter-spacing: .04em; }
-  td { padding: 10px 8px; border-bottom: 1px solid #edf1f5; vertical-align: middle; }
-  tr.done td.name { color: #5a6b7a; }
-  .empty { text-align: center; color: #5a6b7a; padding: 34px 10px; }
-  .toolbar { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-bottom: 14px; }
-  .toolbar input[type=search] { flex: 1 1 220px; }
-  .note { color: #5a6b7a; font-size: 13px; margin-top: 10px; line-height: 1.5; }
-  .msg { min-height: 20px; font-size: 14px; margin-top: 10px; }
-  .msg.err { color: #b3261e; }
-  .msg.ok { color: #1e7a34; }
-  @media (max-width: 640px) { td.email, th.email { display: none; } h1 { font-size: 22px; } }
+  th { text-align: left; padding: 12px 8px; border-bottom: 2px solid #dde4ec; color: #41576a; font-size: 13px; text-transform: uppercase; letter-spacing: .04em; }
+  td { padding: 10px 8px; border-bottom: 1px solid #edf1f5; }
+  .note { color: #5a6b7a; font-size: 13px; margin-top: 22px; line-height: 1.55; }
 </style>
 </head>
 <body>
 <div class="wrap">
-  <h1>MECH 1208 Course Evaluation Tracker</h1>
-  <p class="sub">Students who emailed proof of course evaluation completion for 2 extra credit points. Evaluation closes December 16, 2026.</p>
+  <h1>MECH 1208 Course Evaluation Export</h1>
+  <p class="sub">Sign in with your UTD Outlook, then export. It finds every student who emailed you course evaluation proof and downloads the Excel list: student name, email, and date received.</p>
 
-  <div class="stats">
-    <div class="stat"><div class="n" id="statTotal">0</div><div class="l">Students submitted</div></div>
-    <div class="stat"><div class="n" id="statRecorded">0</div><div class="l">Extra credit recorded</div></div>
-    <div class="stat"><div class="n" id="statPending">0</div><div class="l">Still to record</div></div>
+  <div class="buttons">
+    <button id="btnSignIn">Sign in to Outlook</button>
+    <button id="btnExport" disabled>Export evaluations</button>
   </div>
+  <div id="status"></div>
 
-  <div class="card">
-    <div class="row">
-      <input type="text" id="inName" placeholder="Student name" autocomplete="off">
-      <input type="email" id="inEmail" placeholder="Student email" autocomplete="off">
-      <input type="date" id="inDate">
-      <button id="btnAdd">Add student</button>
-    </div>
-    <div class="msg" id="msg"></div>
-    <p class="note">Tip: paste a whole list at once with Import. Your list is saved in this browser on this device, so use Export to back it up or share it.</p>
-  </div>
-
-  <div class="card">
-    <div class="toolbar">
-      <input type="search" id="inSearch" placeholder="Search name or email">
-      <button class="secondary" id="btnExport">Export Excel (CSV)</button>
-      <button class="secondary" id="btnImport">Import CSV</button>
-      <input type="file" id="fileImport" accept=".csv,text/csv" hidden>
-    </div>
+  <div class="card" id="resultsCard">
     <table>
-      <thead><tr><th>Student name</th><th class="email">Email</th><th>Date received</th><th>Extra credit</th><th></th></tr></thead>
+      <thead><tr><th>Student name</th><th>Email</th><th>Date received</th></tr></thead>
       <tbody id="tbody"></tbody>
     </table>
-    <div class="empty" id="empty">No students yet. Add the first one above.</div>
   </div>
+
+  <p class="note">Your mail is read only in your own browser to build the list. Nothing is uploaded or stored anywhere.</p>
 </div>
 
 <script>
-const KEY = "mech1208_eval_tracker_v1";
-let students = [];
-try { students = JSON.parse(localStorage.getItem(KEY)) || []; } catch (e) { students = []; }
+// ===== App registration (filled in after the Azure app is registered) =====
+const CLIENT_ID = "PASTE_AZURE_APP_CLIENT_ID_HERE";
+const TENANT = "common"; // UTD accounts sign in through their own university tenant
+const REDIRECT_URI = "https://d25g22pcmsbath.cloudfront.net/eval-tracker/";
+// =========================================================================
 
 const $ = id => document.getElementById(id);
-$("inDate").value = new Date().toISOString().slice(0, 10);
-
-function save() { localStorage.setItem(KEY, JSON.stringify(students)); }
+function setStatus(text, kind) { const s = $("status"); s.textContent = text; s.className = kind || ""; }
 function esc(s) { return String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
-function fmtDate(d) {
-  if (!d) return "";
-  const dt = new Date(d + "T12:00:00");
-  return isNaN(dt) ? d : dt.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
-}
-function showMsg(text, ok) {
-  const m = $("msg"); m.textContent = text; m.className = "msg " + (ok ? "ok" : "err");
-  if (text) setTimeout(() => { if (m.textContent === text) m.textContent = ""; }, 4000);
-}
 
-function render() {
-  const q = $("inSearch").value.trim().toLowerCase();
-  const rows = students
-    .map((s, i) => ({ ...s, i }))
-    .filter(s => !q || s.name.toLowerCase().includes(q) || s.email.toLowerCase().includes(q))
-    .sort((a, b) => a.name.localeCompare(b.name));
-  $("tbody").innerHTML = rows.map(s => `
-    <tr class="${s.recorded ? "done" : ""}">
-      <td class="name">${esc(s.name)}</td>
-      <td class="email">${esc(s.email)}</td>
-      <td>${esc(fmtDate(s.date))}</td>
-      <td><label><input type="checkbox" data-act="record" data-i="${s.i}" ${s.recorded ? "checked" : ""}> Recorded</label></td>
-      <td><button class="danger" data-act="delete" data-i="${s.i}" title="Remove">Remove</button></td>
-    </tr>`).join("");
-  $("empty").style.display = rows.length ? "none" : "block";
-  $("empty").textContent = students.length ? "No students match your search." : "No students yet. Add the first one above.";
-  $("statTotal").textContent = students.length;
-  $("statRecorded").textContent = students.filter(s => s.recorded).length;
-  $("statPending").textContent = students.filter(s => !s.recorded).length;
-}
+let msalApp = null, account = null, found = [];
 
-function addStudent(name, email, date) {
-  name = name.trim(); email = email.trim();
-  if (!name) return "Enter the student name.";
-  if (email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return "That email does not look right.";
-  const dup = students.some(s =>
-    (email && s.email.toLowerCase() === email.toLowerCase()) ||
-    s.name.toLowerCase() === name.toLowerCase());
-  if (dup) return name + " is already on the list.";
-  students.push({ name, email, date: date || "", recorded: false });
-  return null;
-}
-
-$("btnAdd").onclick = () => {
-  const err = addStudent($("inName").value, $("inEmail").value, $("inDate").value);
-  if (err) { showMsg(err, false); return; }
-  save(); render();
-  showMsg($("inName").value.trim() + " added.", true);
-  $("inName").value = ""; $("inEmail").value = ""; $("inName").focus();
-};
-[$("inName"), $("inEmail")].forEach(el => el.addEventListener("keydown", e => { if (e.key === "Enter") $("btnAdd").click(); }));
-$("inSearch").addEventListener("input", render);
-
-$("tbody").addEventListener("click", e => {
-  const el = e.target.closest("[data-act]");
-  if (!el) return;
-  const i = Number(el.dataset.i);
-  if (el.dataset.act === "delete") {
-    if (confirm("Remove " + students[i].name + " from the list?")) { students.splice(i, 1); save(); render(); }
-  }
-});
-$("tbody").addEventListener("change", e => {
-  const el = e.target.closest("[data-act=record]");
-  if (!el) return;
-  students[Number(el.dataset.i)].recorded = el.checked;
-  save(); render();
-});
-
-$("btnExport").onclick = () => {
-  const lines = [["Student Name", "Email", "Date Received", "Extra Credit Recorded"]];
-  [...students].sort((a, b) => a.name.localeCompare(b.name))
-    .forEach(s => lines.push([s.name, s.email, fmtDate(s.date), s.recorded ? "Yes" : ""]));
-  const csv = lines.map(r => r.map(v => '"' + String(v).replace(/"/g, '""') + '"').join(",")).join("\r\n");
-  const a = document.createElement("a");
-  a.href = URL.createObjectURL(new Blob(["\ufeff" + csv], { type: "text/csv" }));
-  a.download = "MECH1208_Course_Evaluation_Students.csv";
-  a.click();
-  URL.revokeObjectURL(a.href);
-};
-
-$("btnImport").onclick = () => $("fileImport").click();
-$("fileImport").onchange = e => {
-  const f = e.target.files[0];
-  if (!f) return;
-  f.text().then(text => {
-    let added = 0, skipped = 0;
-    text.split(/\r?\n/).forEach((line, idx) => {
-      if (!line.trim()) return;
-      const cells = line.match(/("([^"]|"")*"|[^,]*)/g).filter((_, j) => j % 2 === 0)
-        .map(c => c.trim().replace(/^"|"$/g, "").replace(/""/g, '"'));
-      if (idx === 0 && /name/i.test(cells[0])) return;
-      const [name, email, dateRaw, recordedRaw] = cells;
-      let date = "";
-      const d = new Date(dateRaw);
-      if (dateRaw && !isNaN(d)) date = d.toISOString().slice(0, 10);
-      const err = addStudent(name || "", email || "", date);
-      if (err) { skipped++; return; }
-      if (/^y/i.test(recordedRaw || "")) students[students.length - 1].recorded = true;
-      added++;
-    });
-    save(); render();
-    showMsg("Imported " + added + " students" + (skipped ? ", skipped " + skipped + " duplicates or invalid rows." : "."), true);
+if (CLIENT_ID.startsWith("PASTE_")) {
+  setStatus("Setup is almost done. The app ID still needs to be added before sign in works.", "err");
+  $("btnSignIn").disabled = true;
+} else {
+  msalApp = new msal.PublicClientApplication({
+    auth: { clientId: CLIENT_ID, authority: "https://login.microsoftonline.com/" + TENANT, redirectUri: REDIRECT_URI },
+    cache: { cacheLocation: "sessionStorage" }
   });
-  e.target.value = "";
+  msalApp.handleRedirectPromise().then(resp => {
+    account = (resp && resp.account) || msalApp.getAllAccounts()[0] || null;
+    if (account) {
+      $("btnSignIn").textContent = "Signed in as " + account.username;
+      $("btnSignIn").disabled = true;
+      $("btnExport").disabled = false;
+      setStatus("Signed in. Now hit Export evaluations.", "ok");
+    }
+  }).catch(err => setStatus("Sign in failed: " + err.message, "err"));
+}
+
+$("btnSignIn").onclick = () => {
+  if (!msalApp) return;
+  msalApp.loginRedirect({ scopes: ["User.Read", "Mail.Read"] });
 };
 
-render();
+async function graph(path) {
+  const token = await msalApp.acquireTokenSilent({ scopes: ["Mail.Read"], account });
+  const res = await fetch("https://graph.microsoft.com/v1.0" + path, {
+    headers: { Authorization: "Bearer " + token.accessToken }
+  });
+  if (!res.ok) throw new Error("Outlook search failed (" + res.status + ")");
+  return res.json();
+}
+
+$("btnExport").onclick = async () => {
+  $("btnExport").disabled = true;
+  setStatus("Searching your Outlook for evaluation emails...");
+  try {
+    const queries = [
+      '"MECH 1208 Evaluation"',
+      '"course evaluation" extra credit',
+      '"Extra Credit" screenshot evaluation'
+    ];
+    const bySender = new Map();
+    for (const q of queries) {
+      let url = "/me/messages?$search=" + encodeURIComponent(q) +
+        "&$select=subject,from,receivedDateTime&$top=100";
+      while (url) {
+        const data = await graph(url);
+        for (const m of data.value || []) {
+          const from = m.from && m.from.emailAddress;
+          if (!from || !from.address) continue;
+          const subj = (m.subject || "").toLowerCase();
+          if (!subj.includes("evaluation") && !subj.includes("extra credit")) continue;
+          const key = from.address.toLowerCase();
+          const prev = bySender.get(key);
+          if (!prev || m.receivedDateTime < prev.date) {
+            bySender.set(key, { name: from.name || from.address, email: from.address, date: m.receivedDateTime });
+          }
+        }
+        url = data["@odata.nextLink"] ? data["@odata.nextLink"].replace("https://graph.microsoft.com/v1.0", "") : null;
+      }
+    }
+    found = [...bySender.values()].sort((a, b) => a.name.localeCompare(b.name));
+    if (!found.length) {
+      setStatus("No evaluation proof emails found in this mailbox.", "err");
+      $("btnExport").disabled = false;
+      return;
+    }
+    $("tbody").innerHTML = found.map(s => {
+      const d = new Date(s.date);
+      const ds = d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }) +
+        ", " + d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
+      return `<tr><td>${esc(s.name)}</td><td>${esc(s.email)}</td><td>${esc(ds)}</td></tr>`;
+    }).join("");
+    $("resultsCard").style.display = "block";
+
+    const lines = [["Student Name", "Email", "Date Received", "Extra Credit Recorded"]];
+    found.forEach(s => {
+      const d = new Date(s.date);
+      const ds = d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }) +
+        ", " + d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
+      lines.push([s.name, s.email, ds, ""]);
+    });
+    const csv = lines.map(r => r.map(v => '"' + String(v).replace(/"/g, '""') + '"').join(",")).join("\r\n");
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob(["\ufeff" + csv], { type: "text/csv" }));
+    a.download = "MECH1208_Course_Evaluation_Students.csv";
+    a.click();
+    URL.revokeObjectURL(a.href);
+    setStatus("Done. Found " + found.length + " students and downloaded the Excel list.", "ok");
+  } catch (err) {
+    setStatus(err.message, "err");
+  }
+  $("btnExport").disabled = false;
+};
 </script>
 </body>
 </html>
