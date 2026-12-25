@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "generated_at": "2026-12-21T19:10:34Z",
+  "generated_at": "2026-12-25T01:24:47Z",
   "repo": "saurabhkulkarni77/hydrotwin-site",
   "links": {
     "repo": "https://github.com/saurabhkulkarni77/hydrotwin-site",
@@ -355,7 +355,16 @@
     {
       "file": ".github/workflows/ci.yml",
       "name": "CI \u2014 site, data & model tests",
-      "latest": null
+      "latest": {
+        "run_id": 51701221901,
+        "title": "Agent-orchestrated retraining v1 (dev): orchestration cycle + retrain\u2026",
+        "event": "push",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-12-25T01:23:16Z",
+        "updated_at": "2026-12-25T01:24:03Z",
+        "url": "https://github.com/saurabhkulkarni77/hydrotwin-site/actions/runs/51701221901"
+      }
     },
     {
       "file": ".github/workflows/model-gate.yml",
@@ -389,7 +398,16 @@
     {
       "file": ".github/workflows/deploy-dev.yml",
       "name": "Deploy DEV to AWS S3",
-      "latest": null
+      "latest": {
+        "run_id": 51701221885,
+        "title": "Agent-orchestrated retraining v1 (dev): orchestration cycle + retrain\u2026",
+        "event": "push",
+        "status": "in_progress",
+        "conclusion": null,
+        "created_at": "2026-12-25T01:23:16Z",
+        "updated_at": "2026-12-25T01:23:24Z",
+        "url": "https://github.com/saurabhkulkarni77/hydrotwin-site/actions/runs/51701221885"
+      }
     }
   ]
 }
