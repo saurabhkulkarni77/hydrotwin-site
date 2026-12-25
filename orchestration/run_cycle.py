@@ -36,12 +36,19 @@ The four worker steps ("agents"):
                        flow over the registry test era (WY2025-2026),
                        flagging months above the early-retrain trigger
                        (test-era pooled RMSE x 1.25).
+  5. AI agent        — an LLM step (orchestration/llm_agent.py) that
+                       reads the four agents' structured outputs and
+                       returns an advisory per-station recommendation
+                       with a plain-language rationale. It cannot
+                       override the gate and cannot promote anything;
+                       see orchestration/README.md.
 
 Every number in the output JSON is computed by this run from repo files.
 No value is hand-written. Run from anywhere:
 
     python3 orchestration/run_cycle.py
 """
+import argparse
 import datetime as dt
 import json
 import math
@@ -51,6 +58,12 @@ import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 OUT = ROOT / "retraining-status.json"
+
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+try:
+    import llm_agent
+except Exception:  # the AI step must never break the cycle
+    llm_agent = None
 
 # Feed status thresholds (also printed on the page).
 COV_OK = 99.5      # % of axis days present
@@ -543,7 +556,16 @@ def build_board(stations, data_rows, training, evaluation, drift, registry):
     return board
 
 
-def main():
+def main(argv=None):
+    ap = argparse.ArgumentParser(
+        description="Run one agent-orchestrated retraining cycle.")
+    ap.add_argument("--ai-dry-run", action="store_true",
+                    help="run the AI agent step with its canned sample "
+                         "response (no token, no network)")
+    ap.add_argument("--skip-ai", action="store_true",
+                    help="skip the AI agent step entirely")
+    args = ap.parse_args(argv)
+
     registry = load_json(ROOT / "models" / "registry.json")
     baselines = load_json(ROOT / "models" / "baselines.json")
     drift_report = load_json(ROOT / "drift" / "drift_report.json")
@@ -576,6 +598,42 @@ def main():
 
     waiting = [b["station"] for b in board
                if b["stages"]["approval"] == "waiting"]
+
+    # ---- AI agent step (LLM, advisory only) — runs after the four
+    # rule-based agents and reads their structured outputs. It can
+    # never override the gate and never promotes anything.
+    data_section = {"stations": data_rows, "feed_totals": feed_totals,
+                    "thresholds": {"coverage_ok_pct": COV_OK,
+                                   "coverage_watch_pct": COV_WATCH,
+                                   "lag_ok_days": LAG_OK_DAYS}}
+    if args.skip_ai or llm_agent is None:
+        reason = ("--skip-ai was passed" if args.skip_ai else
+                  "orchestration/llm_agent.py could not be imported")
+        ai_result = {
+            "advisory_only": True, "status": "skipped",
+            "model": None, "endpoint": None, "dry_run": False,
+            "overall_recommendation": None, "rationale": None,
+            "stations": [], "constraint_adjustments": [],
+            "gate_constraint": ("The strict improvement gate result "
+                                "stands; promotion requires human "
+                                "approval."),
+            "error": f"AI agent step skipped: {reason}.",
+        }
+        log.append(("AI agent", ai_result["error"]))
+    else:
+        status_so_far = {
+            "cycle": {"dataset": registry["dataset"],
+                      "champions": registry["champions"],
+                      "stations_waiting_approval": waiting},
+            "data_agent": data_section,
+            "training_agent": training,
+            "evaluation_agent": evaluation,
+            "drift_agent": drift,
+            "board": board,
+        }
+        ai_result = llm_agent.run_ai_agent(
+            status_so_far, dry_run=args.ai_dry_run, log=log)
+
     log.append(("Orchestrator",
                 f"Cycle complete. {len(waiting)} station candidate(s) passed "
                 f"the evaluation gate and are listed as Waiting on you. "
@@ -597,13 +655,11 @@ def main():
             "champions": registry["champions"],
             "stations_waiting_approval": waiting,
         },
-        "data_agent": {"stations": data_rows, "feed_totals": feed_totals,
-                       "thresholds": {"coverage_ok_pct": COV_OK,
-                                      "coverage_watch_pct": COV_WATCH,
-                                      "lag_ok_days": LAG_OK_DAYS}},
+        "data_agent": data_section,
         "training_agent": training,
         "evaluation_agent": evaluation,
         "drift_agent": drift,
+        "ai_agent": ai_result,
         "board": board,
         "log": [{"agent": a, "text": t} for a, t in log],
     }

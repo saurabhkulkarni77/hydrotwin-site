@@ -1,7 +1,8 @@
 # Agent-orchestrated retraining — v1 (dev branch)
 
-A single orchestrator runs a retraining cycle through four worker steps
-("agents") and publishes the result as a page on the dev site:
+A single orchestrator runs a retraining cycle through four rule-based
+worker steps ("agents") plus a fifth, LLM-based AI agent step, and
+publishes the result as a page on the dev site:
 [`retraining.html`](../retraining.html), pre-rendered from
 [`retraining-status.json`](../retraining-status.json) — the same
 snapshot pattern as `mlops.html` / `mlops-status.json`.
@@ -15,6 +16,66 @@ snapshot pattern as `mlops.html` / `mlops-status.json`.
 | **2 · Training agent** | Validates that every registered model's artifacts are present in the repo tree (`onnx*/`, `params*/` per station; baked forecasts for the classical models; a shared artifact set for GCN), runs the structural registry checks and the real `models/gate.py`, and assembles the retrain candidate set. |
 | **3 · Evaluation agent** | The gatekeeper. Compares the candidate against the live build per station and pooled, on held-out data. A candidate is accepted only if its error **strictly improves**; any worsening is rejected. Accepted candidates are listed as *Waiting on you* — promotion stays a human dev → main decision. |
 | **4 · Drift agent** | Reads the baked PSI drift results (`drift/drift_report.json`) and flags stations above PSI 0.25 for early retraining; recomputes the live daily champion's monthly held-out error from the baked `chart3d` predictions vs observed flow over the test era and flags months above the trigger (test-era pooled RMSE × 1.25). |
+| **5 · AI agent** | An LLM step (`orchestration/llm_agent.py`) that runs after the four rule-based agents, reads their combined evidence, and adds an **advisory** per-station recommendation with a plain-language rationale. It decides nothing — see below. |
+
+## AI agent (LLM step)
+
+The first four agents are deterministic rules. The fifth step is a
+genuine AI model: a large language model that reads the cycle evidence
+and reasons about it in plain language.
+
+* **What it reads** — a compact JSON evidence summary assembled from
+  the four agents' structured outputs: the Data agent's feed coverage
+  and per-station status, the Training agent's artifact inventory and
+  registry-gate result, the Evaluation agent's candidate-vs-live RMSE
+  per station and pooled (with each station's gate verdict), and the
+  Drift agent's PSI status, test-era RMSE, trigger and flagged months.
+* **What it outputs** — a structured JSON decision, validated in code
+  before it is recorded: a per-station recommendation for every
+  station (`promote` / `keep live` / `retrain` / `investigate`) with a
+  one-line reason, an overall recommendation, and a short rationale.
+  It lands in `retraining-status.json` under `ai_agent` and is
+  rendered as its own clearly separated "AI agent" section on
+  `retraining.html`.
+* **How it calls the model** — OpenAI-compatible chat completions
+  against the GitHub Models inference endpoint
+  (`https://models.github.ai/inference`).
+
+Configuration is environment only — no token is ever hardcoded,
+committed, or printed:
+
+| Variable | Meaning |
+|---|---|
+| `GITHUB_TOKEN` | Token for the GitHub Models endpoint. If unset, the step skips gracefully and records `status: "skipped_no_token"` in the `ai_agent` section; the rest of the cycle is unaffected. (In GitHub Actions, the workflow's built-in token can serve, with `models: read` permission.) |
+| `HYDROTWIN_AGENT_MODEL` | Model id. Default `openai/gpt-4o-mini`. |
+
+Any API error, timeout, malformed reply, or schema violation falls
+back to "no AI recommendation" (`status: "failed"`, reason recorded).
+The cycle never breaks because of this step.
+
+**Hard constraints — the AI can never override these:**
+
+* The Evaluation agent's strict-improvement gate result **stands**.
+  If the model recommends `promote` for a station whose candidate the
+  gate rejected, the recommendation is downgraded to `keep live` in
+  code and the adjustment is recorded in `constraint_adjustments`.
+* The AI output is **advisory only**. Nothing promotes without human
+  approval on the page; promotion remains a human dev → main decision.
+
+**Dry run** — exercises the full pipeline with no token and no
+network. A canned sample LLM response (derived from the actual gate
+verdicts, so it passes the same validation) is fed through the normal
+parse/validate path, and the output is marked `"dry_run": true` and
+labeled as a dry run on the page:
+
+```bash
+python3 orchestration/run_cycle.py --ai-dry-run   # cycle + AI dry run
+python3 orchestration/gen_page.py                 # re-render the page
+# or against an existing snapshot:
+python3 orchestration/llm_agent.py --dry-run --status retraining-status.json
+```
+
+`run_cycle.py --skip-ai` skips the step entirely.
 
 ## What the candidate is (honest scope)
 
@@ -42,6 +103,11 @@ displayed number is hardcoded in the generator.
 python3 orchestration/run_cycle.py   # writes retraining-status.json
 python3 orchestration/gen_page.py    # writes retraining.html
 ```
+
+With `GITHUB_TOKEN` set, `run_cycle.py` also runs the AI agent step
+(see above); without it, that step records a graceful skip. Add
+`--ai-dry-run` to exercise the AI step with its canned sample
+response, or `--skip-ai` to omit it.
 
 `.github/workflows/retraining-cycle.yml` does the same on pushes to
 `dev` that touch the cycle's inputs and commits the refreshed snapshot

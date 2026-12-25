@@ -67,6 +67,8 @@ STATUS_PILL = {
     "accepted": ("ok", "accepted"), "rejected": ("bad", "rejected"),
     "ready": ("ok", "ready"), "partial": ("warn", "partial"),
     "waiting": ("waitst", "waiting"),
+    "promote": ("ok", "promote"), "keep live": ("neut", "keep live"),
+    "retrain": ("warn", "retrain"), "investigate": ("bad", "investigate"),
 }
 
 
@@ -161,7 +163,9 @@ steps: a <b>Data agent</b> that checks every feed for freshness and gaps, a
 <b>Training agent</b> that validates model artifacts and assembles the retrain
 candidate, an <b>Evaluation agent</b> that gates the candidate against the live
 build on held-out data, and a <b>Drift agent</b> that watches live error and
-flags early retrains. This page is pre-rendered from
+flags early retrains. After those four, an <b>AI agent</b> — a large language
+model — reads their combined evidence and adds an advisory recommendation
+(see its own section below; it decides nothing). This page is pre-rendered from
 <a href="retraining-status.json"><code>retraining-status.json</code></a>,
 computed by <code>orchestration/run_cycle.py</code> from this repo's own
 data — every number below was recomputed by the latest cycle run.</p>
@@ -364,6 +368,52 @@ picture in the evaluation table: across all stations the {html.escape(champ)} ca
 is not an improvement, so a blanket promotion is not recommended by this cycle.
 Either way, this page cannot promote anything — promotion is a human decision
 (dev &rarr; main), taken outside this page.</p>
+</section>
+""")
+
+    # ---- AI agent (LLM, advisory only) — kept separate from the
+    # rule-based results above on purpose: it recommends, it never
+    # decides, and it cannot override the gate.
+    ai = s.get("ai_agent")
+    if not ai:
+        ai_body = ('<p class="kv">This snapshot predates the AI agent '
+                   'step — no AI recommendation was recorded for this '
+                   'cycle.</p>')
+    elif ai.get("status") in ("ok", "dry_run"):
+        arows = ""
+        for r in ai.get("stations", []):
+            arows += (f'<tr><td><b>{html.escape(r["name"])}</b><br>'
+                      f'<span class="muted">USGS {r["station"]}</span></td>'
+                      f'<td>{pill(r["recommendation"])}</td>'
+                      f'<td>{pill(r["gate_verdict"])}</td>'
+                      f'<td>{html.escape(r["reason"])}</td></tr>')
+        adj = ""
+        if ai.get("constraint_adjustments"):
+            items = "".join(f'<li>{html.escape(a)}</li>'
+                            for a in ai["constraint_adjustments"])
+            adj = (f'<p class="kv"><b>Constraint adjustments applied:</b></p>'
+                   f'<ul>{items}</ul>')
+        dry = (' <span class="pill warn">dry run — canned sample, no model '
+               'was called</span>' if ai.get("dry_run") else "")
+        ai_body = f"""<p class="kv">Model <b>{html.escape(str(ai.get('model')))}</b> via the GitHub Models endpoint{dry}</p>
+<p class="kv">Overall recommendation: <b>{html.escape(ai.get('overall_recommendation') or '')}</b></p>
+<p class="kv">{html.escape(ai.get('rationale') or '')}</p>
+{adj}
+<table><thead><tr><th>Station</th><th>AI recommendation</th><th>Gate verdict (stands)</th><th>AI reason</th></tr></thead>
+<tbody>{arows}</tbody></table>"""
+    else:
+        ai_body = (f'<p class="kv">No AI recommendation this cycle '
+                   f'(status: {html.escape(str(ai.get("status")))}).</p>'
+                   f'<p class="muted">{html.escape(ai.get("error") or "")}</p>')
+    parts.append(f"""<section id="sec-ai"><h2>AI agent — advisory recommendation</h2>
+<div class="banner warnb"><b>Advisory only.</b> This section is written by a
+large language model ({html.escape(str((ai or {}).get('model') or 'not run'))})
+that read the four rule-based agents' evidence for this cycle. It is kept
+separate from their results above because it decides nothing: the strict
+improvement gate verdicts stand exactly as the Evaluation agent computed
+them, the AI cannot override them, and nothing promotes without human
+approval on this page.</div>
+{ai_body}
 </section>
 """)
 
