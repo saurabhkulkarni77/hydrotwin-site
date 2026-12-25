@@ -1,0 +1,61 @@
+name: Agent-orchestrated retraining cycle
+
+# Runs one orchestration cycle (orchestration/run_cycle.py) over the
+# repo's baked data, registry, artifacts and drift bake, re-renders
+# retraining.html from the fresh retraining-status.json, and commits
+# the snapshot back ([skip ci]). The cycle only validates and
+# evaluates — it never promotes anything to production.
+#
+# Note (same limitation as the rest of the dev overlay): scheduled /
+# workflow_dispatch triggers resolve workflow files from the repo's
+# default branch, so manual dispatch arms only once this overlay is
+# promoted to main. Push-triggered runs work from dev today, and
+# token pushes do not start new workflow runs, so the commit-back
+# cannot loop.
+
+on:
+  push:
+    branches: [dev]
+    paths:
+      - "orchestration/**"
+      - "models/**"
+      - "drift/**"
+      - "chart3d/**"
+      - "retraining-status.json"
+      - "retraining.html"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: retraining-cycle
+  cancel-in-progress: false
+
+jobs:
+  cycle:
+    runs-on: ubuntu-latest
+    steps:
+      # Pin the dev branch: on workflow_dispatch a bare checkout would
+      # take the default branch (main), which does not carry this overlay.
+      - uses: actions/checkout@v4
+        with:
+          ref: dev
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run the orchestration cycle
+        run: python3 orchestration/run_cycle.py
+      - name: Render the retraining page
+        run: python3 orchestration/gen_page.py
+      - name: Commit snapshot if it changed
+        run: |
+          if git diff --quiet -- retraining-status.json retraining.html; then
+            echo "retraining snapshot unchanged — nothing to commit"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add retraining-status.json retraining.html
+          git commit -m "chore: refresh retraining cycle snapshot [skip ci]"
+          git push

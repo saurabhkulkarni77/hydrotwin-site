@@ -1,0 +1,1795 @@
+{
+ "schema": 1,
+ "generated_at": "2026-12-24T19:38:09Z",
+ "repo": "saurabhkulkarni77/hydrotwin-site",
+ "branch": "dev",
+ "cycle": {
+  "kind": "agent-orchestrated retraining cycle (v1)",
+  "scope": "validates data, artifacts and the protocol-B retrain candidate baked in this repo; heavy training runs in hydrotwin-models",
+  "dataset": {
+   "days": 9131,
+   "features": "USGS flow + Open-Meteo weather + NRCS soil moisture + SNOTEL snow (all models trained on all data)",
+   "id": "hydrotwin-25yr",
+   "split": "windows split by first target day; daily model: 29-day windows x 7 leads; weekly model: 29-day windows -> next 12 weekly mean flows",
+   "test": "WY2025-2026",
+   "train": "WY2002-2023",
+   "validation": "WY2024",
+   "window": "2001-10-01/2026-09-30"
+  },
+  "champions": {
+   "daily": "PILSTMv1",
+   "weekly": "Transformer"
+  },
+  "stations_waiting_approval": [
+   "01463500",
+   "01646500",
+   "02320500",
+   "05331000",
+   "06934500",
+   "07374000",
+   "08313000",
+   "09380000"
+  ]
+ },
+ "data_agent": {
+  "stations": [
+   {
+    "station": "01463500",
+    "name": "Delaware River at Trenton, NJ",
+    "axis": {
+     "start": "2001-10-01",
+     "end": "2026-09-30",
+     "days": 9131
+    },
+    "feeds": {
+     "usgs_flow": {
+      "days": 9131,
+      "present": 9129,
+      "coverage_pct": 99.98,
+      "longest_gap_days": 2,
+      "last_date": "2026-09-30",
+      "lag_days": 0,
+      "status": "ok",
+      "source": "USGS NWIS 01463500 \u00b7 00060 daily mean"
+     },
+     "weather": {
+      "days": 9131,
+      "present": 9131,
+      "coverage_pct": 99.99,
+      "longest_gap_days": 1,
+      "last_date": "2026-09-30",
+      "lag_days": 0,
+      "tmean_coverage_pct": 99.99,
+      "status": "ok",
+      "source": "IEM / NOAA GHCN-Daily \u00b7 TTN \u00b7 TRENTON/MERCER CO. \u00b7 precip (in \u2192 mm, trace = 0)"
+     },
+     "nrcs_soil": {
+      "days": 9131,
+      "present": 9082,
+      "coverage_pct": 99.46,
+      "longest_gap_days": 4,
+      "last_date": "2026-09-30",
+      "lag_days": 0,
+      "status": "watch",
+      "source": "NRCS SCAN 2039:VA:SCAN \u00b7 soil moisture 2in"
+     },
+     "snotel_swe": {
+      "status": "not_instrumented",
+      "source": "no SNOTEL snow station mapped for this basin"
+     }
+    },
+    "status": "watch"
+   },
+   {
+    "station": "01646500",
+    "name": "Potomac River at Little Falls, MD (near Washington DC)",
+    "axis": {
+     "start": "2001-10-01",
+     "end": "2026-09-30",
+     "days": 9131
+    },
+    "feeds": {
+     "usgs_flow": {
+      "days": 9131,
+      "present": 9131,
+      "coverage_pct": 100.0,
+      "longest_gap_days": 0,
+      "last_date": "2026-09-30",
+      "lag_days": 0,
+      "status": "ok",
+      "source": "USGS NWIS 01646500 \u00b7 00060 daily mean"
+     },
+     "weather": {
+      "days": 9131,
+      "present": 9131,
+      "coverage_pct": 99.98,
+      "longest_gap_days": 1,
+      "last_date": "2026-09-30",
+      "lag_days": 0,
+      "tmean_coverage_pct": 99.98,
+      "status": "ok",
+      "source": "IEM / NOAA GHCN-Daily \u00b7 DCA \u00b7 WASHINGTON/NATIONAL \u00b7 precip (in \u2192 mm, trace = 0)"
+     },
+     "nrcs_soil": {
+      "days": 9131,
+      "present": 9082,
+      "coverage_pct": 99.46,
+      "longest_gap_days": 4,
+      "last_date": "2026-09-30",
+      "lag_days": 0,
+      "status": "watch",
+      "source": "NRCS SCAN 2039:VA:SCAN \u00b7 soil moisture 2in"
+     },
+     "snotel_swe": {
+      "status": "not_instrumented",
+      "source": "no SNOTEL snow station mapped for this basin"
+     }
+    },
+    "status": "watch"
+   },
+   {
+    "station": "02320500",
+    "name": "Suwannee River at Branford, FL",
+    "axis": {
+     "start": "2001-10-01",
+     "end": "2026-09-30",
+     "days": 9131
+    },
+    "feeds": {
+     "usgs_flow": {
+      "days": 9131,
+      "present": 9129,
+      "coverage_pct": 99.98,
+      "longest_gap_days": 2,
+      "last_date": "2026-09-30",
+      "lag_days": 0,
+      "status": "ok",
+      "source": "USGS NWIS 02320500 \u00b7 00060 daily mean"
+     },
+     "weather": {
+      "days": 9131,
+      "present": 9131,
+      "coverage_pct": 99.99,
+      "longest_gap_days": 1,
+      "last_date": "2026-09-30",
+      "lag_days": 0,
+      "tmean_coverage_pct": 99.99,
+      "status": "ok",
+      "source": "IEM / NOAA GHCN-Daily \u00b7 GNV \u00b7 GAINESVILLE RGNL \u00b7 precip (in \u2192 mm, trace = 0)"
+     },
+     "nrcs_soil": {
+      "days": 9131,
+      "present": 6774,
+      "coverage_pct": 74.19,
+      "longest_gap_days": 1414,
+      "last_date": "2026-09-30",
+      "lag_days": 0,
+      "status": "gap",
+      "source": "NRCS SCAN 2012:FL:SCAN \u00b7 soil moisture 2in"
+     },
+     "snotel_swe": {
+      "status": "not_instrumented",
+      "source": "no SNOTEL snow station mapped for this basin"
+     }
+    },
+    "status": "gap"
+   },
+   {
+    "station": "03294500",
+    "name": "Ohio River at Louisville, KY",
+    "axis": {
+     "start": "2001-10-01",
+     "end": "2026-09-30",
+     "days": 9131
+    },
+    "feeds": {
+     "usgs_flow": {
+      "days": 9131,
+      "present": 9110,
+      "coverage_pct": 99.77,
+      "longest_gap_days": 2,
+      "last_date": "2026-09-30",
+      "lag_days": 0,
+      "status": "ok",
+      "source": "USGS NWIS 03294500 \u00b7 00060 daily mean"
+     },
+     "weather": {
+      "days": 9131,
+      "present": 9131,
+      "coverage_pct": 99.96,
+      "longest_gap_days": 1,
+      "last_date": "2026-09-30",
+      "lag_days": 0,
+      "tmean_coverage_pct": 99.96,
+      "status": "ok",
+      "source": "IEM / NOAA GHCN-Daily \u00b7 SDF \u00b7 Louisville Intl \u00b7 precip (in \u2192 mm, trace = 0)"
+     },
+     "nrcs_soil": {
+      "days": 9131,
+      "present": 7475,
+      "coverage_pct": 81.86,
+      "longest_gap_days": 609,
+      "last_date": "2026-09-30",
+      "lag_days": 0,
+      "status": "gap",
+      "source": "NRCS SCAN 2075:TN:SCAN \u00b7 soil moisture 2in"
+     },
+     "snotel_swe": {
+      "status": "not_instrumented",
+      "source": "no SNOTEL snow station mapped for this basin"
+     }
+    },
+    "status": "gap"
+   },
+   {
+    "station": "05331000",
+    "name": "Mississippi River at St. Paul, MN",
+    "axis": {
+     "start": "2001-10-01",
+     "end": "2026-09-30",
+     "days": 9131
+    },
+    "feeds": {
+     "usgs_flow": {
+      "days": 9131,
+      "present": 9131,
+      "coverage_pct": 100.0,
+      "longest_gap_days": 0,
+      "last_date": "2026-09-30",
+      "lag_days": 0,
+      "status": "ok",
+      "source": "USGS NWIS 05331000 \u00b7 00060 daily mean"
+     },
+     "weather": {
+      "days": 9131,
+      "present": 9131,
+      "coverage_pct": 99.92,
+      "longest_gap_days": 1,
+      "last_date": "2026-09-30",
+      "lag_days": 0,
+      "tmean_coverage_pct": 99.92,
+      "status": "ok",
+      "source": "IEM / NOAA GHCN-Daily \u00b7 MSP \u00b7 MINNEAPOLIS \u00b7 precip (in \u2192 mm, trace = 0)"
+     },
+     "nrcs_soil": {
+      "days": 9131,
+      "present": 8647,
+      "coverage_pct": 94.7,
+      "longest_gap_days": 388,
+      "last_date": "2026-09-30",
+      "lag_days": 0,
+      "status": "gap",
+      "source": "NRCS SCAN 2002:MN:SCAN \u00b7 soil moisture 2in"
+     },
+     "snotel_swe": {
+      "status": "not_instrumented",
+      "source": "no SNOTEL snow station mapped for this basin"
+     }
+    },
+    "status": "gap"
+   },
+   {
+    "station": "06214500",
+    "name": "Yellowstone River at Billings, MT",
+    "axis": {
+     "start": "2001-10-01",
+     "end": "2026-09-30",
+     "days": 9131
+    },
+    "feeds": {
+     "usgs_flow": {
+      "days": 9131,
+      "present": 9130,
+      "coverage_pct": 99.99,
+      "longest_gap_days": 1,
+      "last_date": "2026-09-30",
+      "lag_days": 0,
+      "status": "ok",
+      "source": "USGS NWIS 06214500 \u00b7 00060 daily mean"
+     },
+     "weather": {
+      "days": 9131,
+      "present": 9131,
+      "coverage_pct": 99.08,
+      "longest_gap_days": 7,
+      "last_date": "2026-09-30",
+      "lag_days": 0,
+      "tmean_coverage_pct": 99.08,
+      "status": "watch",
+      "source": "IEM / NOAA GHCN-Daily \u00b7 BIL \u00b7 BILLINGS/LOGAN INTL \u00b7 precip (in \u2192 mm, trace = 0)"
+     },
+     "nrcs_soil": {
+      "days": 9131,
+      "present": 7268,
+      "coverage_pct": 79.6,
+      "longest_gap_days": 1846,
+      "last_date": "2026-09-30",
+      "lag_days": 0,
+      "status": "gap",
+      "source": "NRCS SCAN 2119:MT:SCAN \u00b7 soil moisture 2in"
+     },
+     "snotel_swe": {
+      "days": 9131,
+      "present": 9131,
+      "coverage_pct": 100.0,
+      "longest_gap_days": 0,
+      "last_date": "2026-09-30",
+      "lag_days": 0,
+      "status": "ok",
+      "source": "NRCS SNOTEL \u00b7 snow water equivalent (max of mapped stations)"
+     }
+    },
+    "status": "gap"
+   },
+   {
+    "station": "06934500",
+    "name": "Missouri River at Hermann, MO",
+    "axis": {
+     "start": "2001-10-01",
+     "end": "2026-09-30",
+     "days": 9131
+    },
+    "feeds": {
+     "usgs_flow": {
+      "days": 9131,
+      "present": 9131,
+      "coverage_pct": 100.0,
+      "longest_gap_days": 0,
+      "last_date": "2026-09-30",
+      "lag_days": 0,
+      "status": "ok",
+      "source": "USGS NWIS 06934500 \u00b7 00060 daily mean"
+     },
+     "weather": {
+      "days": 9131,
+      "present": 9131,
+      "coverage_pct": 99.91,
+      "longest_gap_days": 2,
+      "last_date": "2026-09-30",
+      "lag_days": 0,
+      "tmean_coverage_pct": 99.91,
+      "status": "ok",
+      "source": "IEM / NOAA GHCN-Daily \u00b7 JEF \u00b7 JEFFERSON CITY \u00b7 precip (in \u2192 mm, trace = 0)"
+     },
+     "nrcs_soil": {
+      "days": 9131,
+      "present": 4072,
+      "coverage_pct": 44.6,
+      "longest_gap_days": 5055,
+      "last_date": "2026-09-30",
+      "lag_days": 0,
+      "status": "gap",
+      "source": "NRCS SCAN 2220:MO:SCAN \u00b7 soil moisture 2in"
+     },
+     "snotel_swe": {
+      "days": 9131,
+      "present": 9131,
+      "coverage_pct": 100.0,
+      "longest_gap_days": 0,
+      "last_date": "2026-09-30",
+      "lag_days": 0,
+      "status": "ok",
+      "source": "NRCS SNOTEL \u00b7 snow water equivalent (max of mapped stations)"
+     }
+    },
+    "status": "gap"
+   },
+   {
+    "station": "07374000",
+    "name": "Mississippi River at Baton Rouge, LA",
+    "axis": {
+     "start": "2001-10-01",
+     "end": "2026-09-30",
+     "days": 9131
+    },
+    "feeds": {
+     "usgs_flow": {
+      "days": 9131,
+      "present": 8230,
+      "coverage_pct": 90.13,
+      "longest_gap_days": 898,
+      "last_date": "2026-09-30",
+      "lag_days": 0,
+      "status": "gap",
+      "source": "USGS NWIS 07374000 \u00b7 00060 daily mean"
+     },
+     "weather": {
+      "days": 9131,
+      "present": 9131,
+      "coverage_pct": 99.98,
+      "longest_gap_days": 2,
+      "last_date": "2026-09-30",
+      "lag_days": 0,
+      "tmean_coverage_pct": 99.98,
+      "status": "ok",
+      "source": "IEM / NOAA GHCN-Daily \u00b7 BTR \u00b7 BATON ROUGE/RYAN \u00b7 precip (in \u2192 mm, trace = 0)"
+     },
+     "nrcs_soil": {
+      "days": 9131,
+      "present": 7512,
+      "coverage_pct": 82.27,
+      "longest_gap_days": 862,
+      "last_date": "2026-09-27",
+      "lag_days": 3,
+      "status": "gap",
+      "source": "NRCS SCAN 2086:MS:SCAN \u00b7 soil moisture 2in"
+     },
+     "snotel_swe": {
+      "days": 9131,
+      "present": 9131,
+      "coverage_pct": 100.0,
+      "longest_gap_days": 0,
+      "last_date": "2026-09-30",
+      "lag_days": 0,
+      "status": "ok",
+      "source": "NRCS SNOTEL \u00b7 snow water equivalent (max of mapped stations)"
+     }
+    },
+    "status": "gap"
+   },
+   {
+    "station": "08057000",
+    "name": "Trinity River at Dallas, TX",
+    "axis": {
+     "start": "2001-10-01",
+     "end": "2026-09-30",
+     "days": 9131
+    },
+    "feeds": {
+     "usgs_flow": {
+      "days": 9131,
+      "present": 9131,
+      "coverage_pct": 100.0,
+      "longest_gap_days": 0,
+      "last_date": "2026-09-30",
+      "lag_days": 0,
+      "status": "ok",
+      "source": "USGS NWIS 08057000 \u00b7 00060 daily mean"
+     },
+     "weather": {
+      "days": 9131,
+      "present": 9131,
+      "coverage_pct": 99.95,
+      "longest_gap_days": 2,
+      "last_date": "2026-09-30",
+      "lag_days": 0,
+      "tmean_coverage_pct": 99.95,
+      "status": "ok",
+      "source": "IEM / NOAA GHCN-Daily \u00b7 DAL \u00b7 Dallas Love Field \u00b7 precip (in \u2192 mm, trace = 0)"
+     },
+     "nrcs_soil": {
+      "days": 9131,
+      "present": 8565,
+      "coverage_pct": 93.8,
+      "longest_gap_days": 265,
+      "last_date": "2026-09-30",
+      "lag_days": 0,
+      "status": "gap",
+      "source": "NRCS SCAN 2022:OK:SCAN \u00b7 soil moisture 2in"
+     },
+     "snotel_swe": {
+      "status": "not_instrumented",
+      "source": "no SNOTEL snow station mapped for this basin"
+     }
+    },
+    "status": "gap"
+   },
+   {
+    "station": "08158000",
+    "name": "Colorado River at Austin, TX",
+    "axis": {
+     "start": "2001-10-01",
+     "end": "2026-09-30",
+     "days": 9131
+    },
+    "feeds": {
+     "usgs_flow": {
+      "days": 9131,
+      "present": 9130,
+      "coverage_pct": 99.99,
+      "longest_gap_days": 1,
+      "last_date": "2026-09-30",
+      "lag_days": 0,
+      "status": "ok",
+      "source": "USGS NWIS 08158000 \u00b7 00060 daily mean"
+     },
+     "weather": {
+      "days": 9131,
+      "present": 9131,
+      "coverage_pct": 99.97,
+      "longest_gap_days": 2,
+      "last_date": "2026-09-30",
+      "lag_days": 0,
+      "tmean_coverage_pct": 99.97,
+      "status": "ok",
+      "source": "IEM / NOAA GHCN-Daily \u00b7 AUS \u00b7 Austin Bergstrom Intl \u00b7 precip (in \u2192 mm, trace = 0)"
+     },
+     "nrcs_soil": {
+      "days": 9131,
+      "present": 3978,
+      "coverage_pct": 43.57,
+      "longest_gap_days": 4742,
+      "last_date": "2026-09-30",
+      "lag_days": 0,
+      "status": "gap",
+      "source": "NRCS SCAN 2200:TX:SCAN \u00b7 soil moisture 2in"
+     },
+     "snotel_swe": {
+      "status": "not_instrumented",
+      "source": "no SNOTEL snow station mapped for this basin"
+     }
+    },
+    "status": "gap"
+   },
+   {
+    "station": "08313000",
+    "name": "Rio Grande at Otowi Bridge, NM",
+    "axis": {
+     "start": "2001-10-01",
+     "end": "2026-09-30",
+     "days": 9131
+    },
+    "feeds": {
+     "usgs_flow": {
+      "days": 9131,
+      "present": 9131,
+      "coverage_pct": 100.0,
+      "longest_gap_days": 0,
+      "last_date": "2026-09-30",
+      "lag_days": 0,
+      "status": "ok",
+      "source": "USGS NWIS 08313000 \u00b7 00060 daily mean"
+     },
+     "weather": {
+      "days": 9131,
+      "present": 9131,
+      "coverage_pct": 99.97,
+      "longest_gap_days": 1,
+      "last_date": "2026-09-30",
+      "lag_days": 0,
+      "tmean_coverage_pct": 99.97,
+      "status": "ok",
+      "source": "IEM / NOAA GHCN-Daily \u00b7 SAF \u00b7 SANTA FE CO. MUNI \u00b7 precip (in \u2192 mm, trace = 0)"
+     },
+     "nrcs_soil": {
+      "days": 9131,
+      "present": 5078,
+      "coverage_pct": 55.61,
+      "longest_gap_days": 3950,
+      "last_date": "2026-09-30",
+      "lag_days": 0,
+      "status": "gap",
+      "source": "NRCS SCAN 708:NM:SNTL \u00b7 soil moisture 2in"
+     },
+     "snotel_swe": {
+      "days": 9131,
+      "present": 9131,
+      "coverage_pct": 100.0,
+      "longest_gap_days": 0,
+      "last_date": "2026-09-30",
+      "lag_days": 0,
+      "status": "ok",
+      "source": "NRCS SNOTEL \u00b7 snow water equivalent (max of mapped stations)"
+     }
+    },
+    "status": "gap"
+   },
+   {
+    "station": "09380000",
+    "name": "Colorado River at Lees Ferry, AZ",
+    "axis": {
+     "start": "2001-10-01",
+     "end": "2026-09-30",
+     "days": 9131
+    },
+    "feeds": {
+     "usgs_flow": {
+      "days": 9131,
+      "present": 9130,
+      "coverage_pct": 99.99,
+      "longest_gap_days": 1,
+      "last_date": "2026-09-30",
+      "lag_days": 0,
+      "status": "ok",
+      "source": "USGS NWIS 09380000 \u00b7 00060 daily mean"
+     },
+     "weather": {
+      "days": 9131,
+      "present": 9131,
+      "coverage_pct": 100.0,
+      "longest_gap_days": 0,
+      "last_date": "2026-09-30",
+      "lag_days": 0,
+      "tmean_coverage_pct": 100.0,
+      "status": "ok",
+      "source": "IEM / NOAA GHCN-Daily \u00b7 PGA \u00b7 Page \u00b7 precip (in \u2192 mm, trace = 0)"
+     },
+     "nrcs_soil": {
+      "days": 9131,
+      "present": 6011,
+      "coverage_pct": 65.83,
+      "longest_gap_days": 3116,
+      "last_date": "2026-09-30",
+      "lag_days": 0,
+      "status": "gap",
+      "source": "NRCS SCAN 2162:UT:SCAN \u00b7 soil moisture 2in"
+     },
+     "snotel_swe": {
+      "days": 9131,
+      "present": 9131,
+      "coverage_pct": 100.0,
+      "longest_gap_days": 0,
+      "last_date": "2026-09-30",
+      "lag_days": 0,
+      "status": "ok",
+      "source": "NRCS SNOTEL \u00b7 snow water equivalent (max of mapped stations)"
+     }
+    },
+    "status": "gap"
+   },
+   {
+    "station": "11447650",
+    "name": "Sacramento River at Freeport, CA",
+    "axis": {
+     "start": "2001-10-01",
+     "end": "2026-09-30",
+     "days": 9131
+    },
+    "feeds": {
+     "usgs_flow": {
+      "days": 9131,
+      "present": 9131,
+      "coverage_pct": 100.0,
+      "longest_gap_days": 0,
+      "last_date": "2026-09-30",
+      "lag_days": 0,
+      "status": "ok",
+      "source": "USGS NWIS 11447650 \u00b7 72137 tidally filtered daily mean"
+     },
+     "weather": {
+      "days": 9131,
+      "present": 9131,
+      "coverage_pct": 100.0,
+      "longest_gap_days": 0,
+      "last_date": "2026-09-30",
+      "lag_days": 0,
+      "tmean_coverage_pct": 100.0,
+      "status": "ok",
+      "source": "IEM / NOAA GHCN-Daily \u00b7 SAC \u00b7 SACRAMENTO/EXECUTIV \u00b7 precip (in \u2192 mm, trace = 0)"
+     },
+     "nrcs_soil": {
+      "days": 9131,
+      "present": 8762,
+      "coverage_pct": 95.96,
+      "longest_gap_days": 322,
+      "last_date": "2026-09-30",
+      "lag_days": 0,
+      "status": "watch",
+      "source": "NRCS SCAN 463:CA:SNTL \u00b7 soil moisture 2in"
+     },
+     "snotel_swe": {
+      "days": 9131,
+      "present": 9131,
+      "coverage_pct": 100.0,
+      "longest_gap_days": 0,
+      "last_date": "2026-09-30",
+      "lag_days": 0,
+      "status": "ok",
+      "source": "NRCS SNOTEL \u00b7 snow water equivalent (max of mapped stations)"
+     }
+    },
+    "status": "watch"
+   },
+   {
+    "station": "14105700",
+    "name": "Columbia River at The Dalles, OR",
+    "axis": {
+     "start": "2001-10-01",
+     "end": "2026-09-30",
+     "days": 9131
+    },
+    "feeds": {
+     "usgs_flow": {
+      "days": 9131,
+      "present": 9130,
+      "coverage_pct": 99.99,
+      "longest_gap_days": 1,
+      "last_date": "2026-09-29",
+      "lag_days": 1,
+      "status": "ok",
+      "source": "USGS NWIS 14105700 \u00b7 00060 daily mean"
+     },
+     "weather": {
+      "days": 9131,
+      "present": 9131,
+      "coverage_pct": 100.0,
+      "longest_gap_days": 0,
+      "last_date": "2026-09-30",
+      "lag_days": 0,
+      "tmean_coverage_pct": 100.0,
+      "status": "ok",
+      "source": "IEM / NOAA GHCN-Daily \u00b7 DLS \u00b7 The Dalles Muni \u00b7 precip (in \u2192 mm, trace = 0)"
+     },
+     "nrcs_soil": {
+      "days": 9131,
+      "present": 5468,
+      "coverage_pct": 59.88,
+      "longest_gap_days": 3622,
+      "last_date": "2026-09-30",
+      "lag_days": 0,
+      "status": "gap",
+      "source": "NRCS SCAN 679:WA:SNTL \u00b7 soil moisture 2in"
+     },
+     "snotel_swe": {
+      "days": 9131,
+      "present": 9131,
+      "coverage_pct": 100.0,
+      "longest_gap_days": 0,
+      "last_date": "2026-09-30",
+      "lag_days": 0,
+      "status": "ok",
+      "source": "NRCS SNOTEL \u00b7 snow water equivalent (max of mapped stations)"
+     }
+    },
+    "status": "gap"
+   }
+  ],
+  "feed_totals": {
+   "usgs_flow": {
+    "checked": 14,
+    "ok": 13,
+    "watch": 0,
+    "gap": 1,
+    "missing": 0,
+    "not_instrumented": 0
+   },
+   "weather": {
+    "checked": 14,
+    "ok": 13,
+    "watch": 1,
+    "gap": 0,
+    "missing": 0,
+    "not_instrumented": 0
+   },
+   "nrcs_soil": {
+    "checked": 14,
+    "ok": 0,
+    "watch": 3,
+    "gap": 11,
+    "missing": 0,
+    "not_instrumented": 0
+   },
+   "snotel_swe": {
+    "checked": 14,
+    "ok": 7,
+    "watch": 0,
+    "gap": 0,
+    "missing": 0,
+    "not_instrumented": 7
+   }
+  },
+  "thresholds": {
+   "coverage_ok_pct": 99.5,
+   "coverage_watch_pct": 95.0,
+   "lag_ok_days": 7
+  }
+ },
+ "training_agent": {
+  "models": [
+   {
+    "name": "Transformer",
+    "stage": "production",
+    "version": "25yr.1",
+    "artifact_kind": "onnx",
+    "artifact_layout": "per_station",
+    "stations_with_artifacts": 14,
+    "stations_total": 14,
+    "per_station": {
+     "01463500": true,
+     "01646500": true,
+     "02320500": true,
+     "03294500": true,
+     "05331000": true,
+     "06214500": true,
+     "06934500": true,
+     "07374000": true,
+     "08057000": true,
+     "08158000": true,
+     "08313000": true,
+     "09380000": true,
+     "11447650": true,
+     "14105700": true
+    },
+    "dir_coverage": {
+     "onnx": 14,
+     "onnx_m": 14,
+     "onnx_w": 14,
+     "onnx_y": 14
+    }
+   },
+   {
+    "name": "GP Mat\u00e9rn",
+    "stage": "candidate",
+    "version": "25yr.1",
+    "artifact_kind": "params",
+    "artifact_layout": "per_station",
+    "stations_with_artifacts": 14,
+    "stations_total": 14,
+    "per_station": {
+     "01463500": true,
+     "01646500": true,
+     "02320500": true,
+     "03294500": true,
+     "05331000": true,
+     "06214500": true,
+     "06934500": true,
+     "07374000": true,
+     "08057000": true,
+     "08158000": true,
+     "08313000": true,
+     "09380000": true,
+     "11447650": true,
+     "14105700": true
+    },
+    "dir_coverage": {
+     "params": 14,
+     "params_m": 14,
+     "params_w": 14,
+     "params_y": 14
+    }
+   },
+   {
+    "name": "GP RBF",
+    "stage": "candidate",
+    "version": "25yr.1",
+    "artifact_kind": "params",
+    "artifact_layout": "per_station",
+    "stations_with_artifacts": 14,
+    "stations_total": 14,
+    "per_station": {
+     "01463500": true,
+     "01646500": true,
+     "02320500": true,
+     "03294500": true,
+     "05331000": true,
+     "06214500": true,
+     "06934500": true,
+     "07374000": true,
+     "08057000": true,
+     "08158000": true,
+     "08313000": true,
+     "09380000": true,
+     "11447650": true,
+     "14105700": true
+    },
+    "dir_coverage": {
+     "params": 14,
+     "params_m": 14,
+     "params_w": 14,
+     "params_y": 14
+    }
+   },
+   {
+    "name": "TFT",
+    "stage": "candidate",
+    "version": "25yr.1",
+    "artifact_kind": "onnx",
+    "artifact_layout": "per_station",
+    "stations_with_artifacts": 14,
+    "stations_total": 14,
+    "per_station": {
+     "01463500": true,
+     "01646500": true,
+     "02320500": true,
+     "03294500": true,
+     "05331000": true,
+     "06214500": true,
+     "06934500": true,
+     "07374000": true,
+     "08057000": true,
+     "08158000": true,
+     "08313000": true,
+     "09380000": true,
+     "11447650": true,
+     "14105700": true
+    },
+    "dir_coverage": {
+     "onnx": 14,
+     "onnx_m": 14,
+     "onnx_w": 14,
+     "onnx_y": 14
+    }
+   },
+   {
+    "name": "LSTM",
+    "stage": "candidate",
+    "version": "25yr.1",
+    "artifact_kind": "onnx",
+    "artifact_layout": "per_station",
+    "stations_with_artifacts": 14,
+    "stations_total": 14,
+    "per_station": {
+     "01463500": true,
+     "01646500": true,
+     "02320500": true,
+     "03294500": true,
+     "05331000": true,
+     "06214500": true,
+     "06934500": true,
+     "07374000": true,
+     "08057000": true,
+     "08158000": true,
+     "08313000": true,
+     "09380000": true,
+     "11447650": true,
+     "14105700": true
+    },
+    "dir_coverage": {
+     "onnx": 14,
+     "onnx_m": 14,
+     "onnx_w": 14,
+     "onnx_y": 14
+    }
+   },
+   {
+    "name": "ARIMA",
+    "stage": "candidate",
+    "version": "25yr.1",
+    "artifact_kind": "baked",
+    "artifact_layout": "per_station",
+    "stations_with_artifacts": 14,
+    "stations_total": 14,
+    "per_station": {
+     "01463500": true,
+     "01646500": true,
+     "02320500": true,
+     "03294500": true,
+     "05331000": true,
+     "06214500": true,
+     "06934500": true,
+     "07374000": true,
+     "08057000": true,
+     "08158000": true,
+     "08313000": true,
+     "09380000": true,
+     "11447650": true,
+     "14105700": true
+    }
+   },
+   {
+    "name": "SARIMA",
+    "stage": "candidate",
+    "version": "25yr.1",
+    "artifact_kind": "baked",
+    "artifact_layout": "per_station",
+    "stations_with_artifacts": 14,
+    "stations_total": 14,
+    "per_station": {
+     "01463500": true,
+     "01646500": true,
+     "02320500": true,
+     "03294500": true,
+     "05331000": true,
+     "06214500": true,
+     "06934500": true,
+     "07374000": true,
+     "08057000": true,
+     "08158000": true,
+     "08313000": true,
+     "09380000": true,
+     "11447650": true,
+     "14105700": true
+    }
+   },
+   {
+    "name": "PatchTST",
+    "stage": "candidate",
+    "version": "25yr.1",
+    "artifact_kind": "onnx",
+    "artifact_layout": "per_station",
+    "stations_with_artifacts": 14,
+    "stations_total": 14,
+    "per_station": {
+     "01463500": true,
+     "01646500": true,
+     "02320500": true,
+     "03294500": true,
+     "05331000": true,
+     "06214500": true,
+     "06934500": true,
+     "07374000": true,
+     "08057000": true,
+     "08158000": true,
+     "08313000": true,
+     "09380000": true,
+     "11447650": true,
+     "14105700": true
+    },
+    "dir_coverage": {
+     "onnx": 14,
+     "onnx_m": 14,
+     "onnx_w": 14,
+     "onnx_y": 14
+    }
+   },
+   {
+    "name": "PILSTMv1",
+    "stage": "production",
+    "version": "25yr.1",
+    "artifact_kind": "onnx",
+    "artifact_layout": "per_station",
+    "stations_with_artifacts": 14,
+    "stations_total": 14,
+    "per_station": {
+     "01463500": true,
+     "01646500": true,
+     "02320500": true,
+     "03294500": true,
+     "05331000": true,
+     "06214500": true,
+     "06934500": true,
+     "07374000": true,
+     "08057000": true,
+     "08158000": true,
+     "08313000": true,
+     "09380000": true,
+     "11447650": true,
+     "14105700": true
+    },
+    "dir_coverage": {
+     "onnx_m": 14,
+     "onnx_w": 14,
+     "onnx_y": 14
+    }
+   },
+   {
+    "name": "GCN",
+    "stage": "candidate",
+    "version": "25yr.1",
+    "artifact_kind": "onnx",
+    "artifact_layout": "shared",
+    "stations_with_artifacts": 14,
+    "stations_total": 14,
+    "per_station": {
+     "01463500": true,
+     "01646500": true,
+     "02320500": true,
+     "03294500": true,
+     "05331000": true,
+     "06214500": true,
+     "06934500": true,
+     "07374000": true,
+     "08057000": true,
+     "08158000": true,
+     "08313000": true,
+     "09380000": true,
+     "11447650": true,
+     "14105700": true
+    },
+    "shared_artifacts": [
+     "onnx_m/gcn/GCN.onnx",
+     "onnx_w/gcn/GCN.onnx",
+     "onnx_y/gcn/GCN.onnx"
+    ]
+   }
+  ],
+  "tree_source": "git ls-tree HEAD",
+  "artifact_files_found": 127,
+  "artifact_files_expected": 127,
+  "structural_problems": [],
+  "gate": {
+   "exit_code": 0,
+   "output_tail": [
+    "gate: PILSTMv1     weekly_rmse 0.4987 vs 0.4987 (+0.00%) ok",
+    "gate: Transformer  daily_rmse  0.2737 vs 0.2737 (+0.00%) ok",
+    "gate: Transformer  weekly_rmse 0.4857 vs 0.4857 (+0.00%) ok",
+    "gate: PASS"
+   ]
+  }
+ },
+ "evaluation_agent": {
+  "champion": "PILSTMv1",
+  "stations": [
+   {
+    "station": "01463500",
+    "champion": "PILSTMv1",
+    "live_rmse": 0.3225,
+    "candidate_rmse": 0.2987,
+    "pct_change": -7.38,
+    "n_windows": 2247,
+    "verdict": "accepted",
+    "best_candidate_model": "PILSTMv1",
+    "best_candidate_rmse": 0.2987
+   },
+   {
+    "station": "01646500",
+    "champion": "PILSTMv1",
+    "live_rmse": 0.4211,
+    "candidate_rmse": 0.3982,
+    "pct_change": -5.44,
+    "n_windows": 2513,
+    "verdict": "accepted",
+    "best_candidate_model": "TFT",
+    "best_candidate_rmse": 0.3881
+   },
+   {
+    "station": "02320500",
+    "champion": "PILSTMv1",
+    "live_rmse": 0.06,
+    "candidate_rmse": 0.057,
+    "pct_change": -5.0,
+    "n_windows": 2247,
+    "verdict": "accepted",
+    "best_candidate_model": "GP RBF",
+    "best_candidate_rmse": 0.0541
+   },
+   {
+    "station": "03294500",
+    "champion": "PILSTMv1",
+    "live_rmse": 0.3501,
+    "candidate_rmse": 0.3844,
+    "pct_change": 9.8,
+    "n_windows": 469,
+    "verdict": "rejected",
+    "best_candidate_model": "Transformer",
+    "best_candidate_rmse": 0.3516
+   },
+   {
+    "station": "05331000",
+    "champion": "PILSTMv1",
+    "live_rmse": 0.188,
+    "candidate_rmse": 0.1768,
+    "pct_change": -5.96,
+    "n_windows": 2513,
+    "verdict": "accepted",
+    "best_candidate_model": "Transformer",
+    "best_candidate_rmse": 0.167
+   },
+   {
+    "station": "06214500",
+    "champion": "PILSTMv1",
+    "live_rmse": 0.171,
+    "candidate_rmse": 0.1778,
+    "pct_change": 3.98,
+    "n_windows": 1953,
+    "verdict": "rejected",
+    "best_candidate_model": "LSTM",
+    "best_candidate_rmse": 0.1737
+   },
+   {
+    "station": "06934500",
+    "champion": "PILSTMv1",
+    "live_rmse": 0.2358,
+    "candidate_rmse": 0.2305,
+    "pct_change": -2.25,
+    "n_windows": 2513,
+    "verdict": "accepted",
+    "best_candidate_model": "LSTM",
+    "best_candidate_rmse": 0.228
+   },
+   {
+    "station": "07374000",
+    "champion": "PILSTMv1",
+    "live_rmse": 0.1162,
+    "candidate_rmse": 0.1105,
+    "pct_change": -4.91,
+    "n_windows": 2247,
+    "verdict": "accepted",
+    "best_candidate_model": "Transformer",
+    "best_candidate_rmse": 0.1029
+   },
+   {
+    "station": "08057000",
+    "champion": "PILSTMv1",
+    "live_rmse": 0.6705,
+    "candidate_rmse": 0.736,
+    "pct_change": 9.77,
+    "n_windows": 2107,
+    "verdict": "rejected",
+    "best_candidate_model": "TFT",
+    "best_candidate_rmse": 0.6454
+   },
+   {
+    "station": "08158000",
+    "champion": "PILSTMv1",
+    "live_rmse": 0.6049,
+    "candidate_rmse": 0.6263,
+    "pct_change": 3.54,
+    "n_windows": 2513,
+    "verdict": "rejected",
+    "best_candidate_model": "TFT",
+    "best_candidate_rmse": 0.6117
+   },
+   {
+    "station": "08313000",
+    "champion": "PILSTMv1",
+    "live_rmse": 0.2963,
+    "candidate_rmse": 0.2904,
+    "pct_change": -1.99,
+    "n_windows": 2513,
+    "verdict": "accepted",
+    "best_candidate_model": "GCN",
+    "best_candidate_rmse": 0.2673
+   },
+   {
+    "station": "09380000",
+    "champion": "PILSTMv1",
+    "live_rmse": 0.0641,
+    "candidate_rmse": 0.0625,
+    "pct_change": -2.5,
+    "n_windows": 2254,
+    "verdict": "accepted",
+    "best_candidate_model": "Transformer",
+    "best_candidate_rmse": 0.0564
+   },
+   {
+    "station": "11447650",
+    "champion": "PILSTMv1",
+    "live_rmse": 0.2032,
+    "candidate_rmse": 0.2134,
+    "pct_change": 5.02,
+    "n_windows": 2513,
+    "verdict": "rejected",
+    "best_candidate_model": "TFT",
+    "best_candidate_rmse": 0.2023
+   },
+   {
+    "station": "14105700",
+    "champion": "PILSTMv1",
+    "live_rmse": 0.1116,
+    "candidate_rmse": 0.1126,
+    "pct_change": 0.9,
+    "n_windows": 2506,
+    "verdict": "rejected",
+    "best_candidate_model": "LSTM",
+    "best_candidate_rmse": 0.1068
+   }
+  ],
+  "models": [
+   {
+    "name": "Transformer",
+    "stage": "production",
+    "live_rmse_pooled": 0.3355,
+    "candidate_rmse_pooled": 0.3293,
+    "pct_change": -1.87,
+    "verdict": "accepted"
+   },
+   {
+    "name": "GP Mat\u00e9rn",
+    "stage": "candidate",
+    "live_rmse_pooled": 0.3459,
+    "candidate_rmse_pooled": 0.3394,
+    "pct_change": -1.86,
+    "verdict": "accepted"
+   },
+   {
+    "name": "GP RBF",
+    "stage": "candidate",
+    "live_rmse_pooled": 0.3444,
+    "candidate_rmse_pooled": 0.3367,
+    "pct_change": -2.22,
+    "verdict": "accepted"
+   },
+   {
+    "name": "TFT",
+    "stage": "candidate",
+    "live_rmse_pooled": 0.3366,
+    "candidate_rmse_pooled": 0.3174,
+    "pct_change": -5.7,
+    "verdict": "accepted"
+   },
+   {
+    "name": "LSTM",
+    "stage": "candidate",
+    "live_rmse_pooled": 0.3284,
+    "candidate_rmse_pooled": 0.3318,
+    "pct_change": 1.05,
+    "verdict": "rejected"
+   },
+   {
+    "name": "ARIMA",
+    "stage": "candidate",
+    "live_rmse_pooled": 0.6989,
+    "candidate_rmse_pooled": 0.6869,
+    "pct_change": -1.72,
+    "verdict": "accepted"
+   },
+   {
+    "name": "SARIMA",
+    "stage": "candidate",
+    "live_rmse_pooled": 0.6859,
+    "candidate_rmse_pooled": 0.6818,
+    "pct_change": -0.6,
+    "verdict": "accepted"
+   },
+   {
+    "name": "PatchTST",
+    "stage": "candidate",
+    "live_rmse_pooled": 0.3491,
+    "candidate_rmse_pooled": 0.3446,
+    "pct_change": -1.31,
+    "verdict": "accepted"
+   },
+   {
+    "name": "PILSTMv1",
+    "stage": "production",
+    "live_rmse_pooled": 0.3253,
+    "candidate_rmse_pooled": 0.334,
+    "pct_change": 2.67,
+    "verdict": "rejected"
+   },
+   {
+    "name": "GCN",
+    "stage": "candidate",
+    "live_rmse_pooled": 0.3356,
+    "candidate_rmse_pooled": 0.3346,
+    "pct_change": -0.32,
+    "verdict": "accepted"
+   }
+  ],
+  "accepted_stations": 8
+ },
+ "drift_agent": {
+  "psi": [
+   {
+    "station": "01463500",
+    "worst_feature": "log10_flow",
+    "psi": 0.4424,
+    "status": "drift"
+   },
+   {
+    "station": "01646500",
+    "worst_feature": "log10_flow",
+    "psi": 0.8297,
+    "status": "drift"
+   },
+   {
+    "station": "02320500",
+    "worst_feature": "log10_flow",
+    "psi": 4.3632,
+    "status": "drift"
+   },
+   {
+    "station": "03294500",
+    "worst_feature": "log10_flow",
+    "psi": 0.1518,
+    "status": "watch"
+   },
+   {
+    "station": "05331000",
+    "worst_feature": "log10_flow",
+    "psi": 1.3723,
+    "status": "drift"
+   },
+   {
+    "station": "06214500",
+    "worst_feature": "log10_flow",
+    "psi": 0.2352,
+    "status": "watch"
+   },
+   {
+    "station": "06934500",
+    "worst_feature": "log10_flow",
+    "psi": 0.2653,
+    "status": "drift"
+   },
+   {
+    "station": "07374000",
+    "worst_feature": "log10_flow",
+    "psi": 1.9492,
+    "status": "drift"
+   },
+   {
+    "station": "08057000",
+    "worst_feature": "log10_flow",
+    "psi": 0.2132,
+    "status": "watch"
+   },
+   {
+    "station": "08158000",
+    "worst_feature": "log10_flow",
+    "psi": 0.5992,
+    "status": "drift"
+   },
+   {
+    "station": "08313000",
+    "worst_feature": "log10_flow",
+    "psi": 1.0733,
+    "status": "drift"
+   },
+   {
+    "station": "09380000",
+    "worst_feature": "log10_flow",
+    "psi": 5.1422,
+    "status": "drift"
+   },
+   {
+    "station": "11447650",
+    "worst_feature": "log10_flow",
+    "psi": 0.2441,
+    "status": "watch"
+   },
+   {
+    "station": "14105700",
+    "worst_feature": "log10_flow",
+    "psi": 0.7393,
+    "status": "drift"
+   }
+  ],
+  "stations_over_threshold": 10,
+  "monthly_error": [
+   {
+    "month": "2024-10",
+    "rmse": 0.2039,
+    "n": 3038
+   },
+   {
+    "month": "2024-11",
+    "rmse": 0.2362,
+    "n": 2940
+   },
+   {
+    "month": "2024-12",
+    "rmse": 0.2568,
+    "n": 3038
+   },
+   {
+    "month": "2025-01",
+    "rmse": 0.269,
+    "n": 2954
+   },
+   {
+    "month": "2025-02",
+    "rmse": 0.2282,
+    "n": 2625
+   },
+   {
+    "month": "2025-03",
+    "rmse": 0.17,
+    "n": 3038
+   },
+   {
+    "month": "2025-04",
+    "rmse": 0.2653,
+    "n": 2940
+   },
+   {
+    "month": "2025-05",
+    "rmse": 0.2571,
+    "n": 3038
+   },
+   {
+    "month": "2025-06",
+    "rmse": 0.1631,
+    "n": 2940
+   },
+   {
+    "month": "2025-07",
+    "rmse": 0.2228,
+    "n": 3038
+   },
+   {
+    "month": "2025-08",
+    "rmse": 0.1784,
+    "n": 2975
+   },
+   {
+    "month": "2025-09",
+    "rmse": 0.2055,
+    "n": 2744
+   },
+   {
+    "month": "2025-10",
+    "rmse": 0.2393,
+    "n": 3038
+   },
+   {
+    "month": "2025-11",
+    "rmse": 0.2605,
+    "n": 2772
+   },
+   {
+    "month": "2025-12",
+    "rmse": 0.1687,
+    "n": 2821
+   },
+   {
+    "month": "2026-01",
+    "rmse": 0.1701,
+    "n": 2709
+   },
+   {
+    "month": "2026-02",
+    "rmse": 0.2287,
+    "n": 2205
+   },
+   {
+    "month": "2026-03",
+    "rmse": 0.2309,
+    "n": 2492
+   },
+   {
+    "month": "2026-04",
+    "rmse": 0.1963,
+    "n": 2618
+   },
+   {
+    "month": "2026-05",
+    "rmse": 0.2431,
+    "n": 2821
+   },
+   {
+    "month": "2026-06",
+    "rmse": 0.1592,
+    "n": 2674
+   },
+   {
+    "month": "2026-07",
+    "rmse": 0.2212,
+    "n": 2114
+   },
+   {
+    "month": "2026-08",
+    "rmse": 0.1785,
+    "n": 2646
+   },
+   {
+    "month": "2026-09",
+    "rmse": 0.1644,
+    "n": 2100
+   }
+  ],
+  "test_era_rmse": 0.2171,
+  "trigger_rmse": 0.2713,
+  "trigger_multiplier": 1.25,
+  "months_over_trigger": []
+ },
+ "board": [
+  {
+   "station": "01463500",
+   "name": "Delaware River at Trenton, NJ",
+   "stages": {
+    "data_check": "watch",
+    "training": "ready",
+    "evaluation": "accepted",
+    "approval": "waiting",
+    "live": "PILSTMv1 25yr.1"
+   },
+   "current_stage": "Waiting approval",
+   "drift_psi": 0.4424,
+   "drift_status": "drift"
+  },
+  {
+   "station": "01646500",
+   "name": "Potomac River at Little Falls, MD (near Washington DC)",
+   "stages": {
+    "data_check": "watch",
+    "training": "ready",
+    "evaluation": "accepted",
+    "approval": "waiting",
+    "live": "PILSTMv1 25yr.1"
+   },
+   "current_stage": "Waiting approval",
+   "drift_psi": 0.8297,
+   "drift_status": "drift"
+  },
+  {
+   "station": "02320500",
+   "name": "Suwannee River at Branford, FL",
+   "stages": {
+    "data_check": "gap",
+    "training": "ready",
+    "evaluation": "accepted",
+    "approval": "waiting",
+    "live": "PILSTMv1 25yr.1"
+   },
+   "current_stage": "Waiting approval",
+   "drift_psi": 4.3632,
+   "drift_status": "drift"
+  },
+  {
+   "station": "03294500",
+   "name": "Ohio River at Louisville, KY",
+   "stages": {
+    "data_check": "gap",
+    "training": "ready",
+    "evaluation": "rejected",
+    "approval": "not_applicable",
+    "live": "PILSTMv1 25yr.1"
+   },
+   "current_stage": "Live \u2014 candidate rejected",
+   "drift_psi": 0.1518,
+   "drift_status": "watch"
+  },
+  {
+   "station": "05331000",
+   "name": "Mississippi River at St. Paul, MN",
+   "stages": {
+    "data_check": "gap",
+    "training": "ready",
+    "evaluation": "accepted",
+    "approval": "waiting",
+    "live": "PILSTMv1 25yr.1"
+   },
+   "current_stage": "Waiting approval",
+   "drift_psi": 1.3723,
+   "drift_status": "drift"
+  },
+  {
+   "station": "06214500",
+   "name": "Yellowstone River at Billings, MT",
+   "stages": {
+    "data_check": "gap",
+    "training": "ready",
+    "evaluation": "rejected",
+    "approval": "not_applicable",
+    "live": "PILSTMv1 25yr.1"
+   },
+   "current_stage": "Live \u2014 candidate rejected",
+   "drift_psi": 0.2352,
+   "drift_status": "watch"
+  },
+  {
+   "station": "06934500",
+   "name": "Missouri River at Hermann, MO",
+   "stages": {
+    "data_check": "gap",
+    "training": "ready",
+    "evaluation": "accepted",
+    "approval": "waiting",
+    "live": "PILSTMv1 25yr.1"
+   },
+   "current_stage": "Waiting approval",
+   "drift_psi": 0.2653,
+   "drift_status": "drift"
+  },
+  {
+   "station": "07374000",
+   "name": "Mississippi River at Baton Rouge, LA",
+   "stages": {
+    "data_check": "gap",
+    "training": "ready",
+    "evaluation": "accepted",
+    "approval": "waiting",
+    "live": "PILSTMv1 25yr.1"
+   },
+   "current_stage": "Waiting approval",
+   "drift_psi": 1.9492,
+   "drift_status": "drift"
+  },
+  {
+   "station": "08057000",
+   "name": "Trinity River at Dallas, TX",
+   "stages": {
+    "data_check": "gap",
+    "training": "ready",
+    "evaluation": "rejected",
+    "approval": "not_applicable",
+    "live": "PILSTMv1 25yr.1"
+   },
+   "current_stage": "Live \u2014 candidate rejected",
+   "drift_psi": 0.2132,
+   "drift_status": "watch"
+  },
+  {
+   "station": "08158000",
+   "name": "Colorado River at Austin, TX",
+   "stages": {
+    "data_check": "gap",
+    "training": "ready",
+    "evaluation": "rejected",
+    "approval": "not_applicable",
+    "live": "PILSTMv1 25yr.1"
+   },
+   "current_stage": "Live \u2014 candidate rejected",
+   "drift_psi": 0.5992,
+   "drift_status": "drift"
+  },
+  {
+   "station": "08313000",
+   "name": "Rio Grande at Otowi Bridge, NM",
+   "stages": {
+    "data_check": "gap",
+    "training": "ready",
+    "evaluation": "accepted",
+    "approval": "waiting",
+    "live": "PILSTMv1 25yr.1"
+   },
+   "current_stage": "Waiting approval",
+   "drift_psi": 1.0733,
+   "drift_status": "drift"
+  },
+  {
+   "station": "09380000",
+   "name": "Colorado River at Lees Ferry, AZ",
+   "stages": {
+    "data_check": "gap",
+    "training": "ready",
+    "evaluation": "accepted",
+    "approval": "waiting",
+    "live": "PILSTMv1 25yr.1"
+   },
+   "current_stage": "Waiting approval",
+   "drift_psi": 5.1422,
+   "drift_status": "drift"
+  },
+  {
+   "station": "11447650",
+   "name": "Sacramento River at Freeport, CA",
+   "stages": {
+    "data_check": "watch",
+    "training": "ready",
+    "evaluation": "rejected",
+    "approval": "not_applicable",
+    "live": "PILSTMv1 25yr.1"
+   },
+   "current_stage": "Live \u2014 candidate rejected",
+   "drift_psi": 0.2441,
+   "drift_status": "watch"
+  },
+  {
+   "station": "14105700",
+   "name": "Columbia River at The Dalles, OR",
+   "stages": {
+    "data_check": "gap",
+    "training": "ready",
+    "evaluation": "rejected",
+    "approval": "not_applicable",
+    "live": "PILSTMv1 25yr.1"
+   },
+   "current_stage": "Live \u2014 candidate rejected",
+   "drift_psi": 0.7393,
+   "drift_status": "drift"
+  }
+ ],
+ "log": [
+  {
+   "agent": "Orchestrator",
+   "text": "Cycle started. Scope: 14 stations, 10 registered models, dataset 2001-10-01/2026-09-30 (all models trained on all data combined \u2014 USGS + weather + NRCS soil + SNOTEL snow). Promotion to production is a human decision; this cycle prepares candidates only."
+  },
+  {
+   "agent": "Data agent",
+   "text": "Checked 14 stations x 4 feeds against the baked daily axis (2001-10-01 to 2026-09-30, 9131 days). USGS flow ok at 13 of 14 stations; weather ok at 13; NRCS soil ok at 0 (0 stations have no SCAN soil series baked); SNOTEL snow instrumented at 7 stations."
+  },
+  {
+   "agent": "Data agent",
+   "text": "Stations whose worst core feed is gapped (worst feed, coverage): 02320500 (nrcs_soil, 74.19%), 03294500 (nrcs_soil, 81.86%), 05331000 (nrcs_soil, 94.7%), 06214500 (nrcs_soil, 79.6%), 06934500 (nrcs_soil, 44.6%), 07374000 (usgs_flow, 90.13%), 08057000 (nrcs_soil, 93.8%), 08158000 (nrcs_soil, 43.57%), 08313000 (nrcs_soil, 55.61%), 09380000 (nrcs_soil, 65.83%), 14105700 (nrcs_soil, 59.88%). The SCAN soil record is the gapped feed at most stations \u2014 it does not span the full 25-year axis; USGS flow and weather are near-complete everywhere."
+  },
+  {
+   "agent": "Training agent",
+   "text": "Artifact inventory from git ls-tree HEAD: 127 of 127 model-station artifact slots filled across 14 stations and 10 registered models. Heavy training runs in hydrotwin-models; this agent validates artifacts and assembles the candidate set, it does not train."
+  },
+  {
+   "agent": "Training agent",
+   "text": "GCN ships as a shared artifact set, not per-station files: onnx_m/gcn/GCN.onnx, onnx_w/gcn/GCN.onnx, onnx_y/gcn/GCN.onnx. It covers all stations from that single set."
+  },
+  {
+   "agent": "Training agent",
+   "text": "Every registered model has artifacts at every station."
+  },
+  {
+   "agent": "Training agent",
+   "text": "Registry validation gate (models/gate.py, run for real): exit 0. gate: Transformer  weekly_rmse 0.4857 vs 0.4857 (+0.00%) ok; gate: PASS"
+  },
+  {
+   "agent": "Evaluation agent",
+   "text": "Gate rule: a candidate is accepted only if its held-out error strictly improves on the live build (same WY2026 windows, protocol B retrain vs protocol A live). Daily champion PILSTMv1: candidate accepted at 8 of 14 stations; pooled RMSE 0.3253 live vs 0.334 candidate (+2.67%)."
+  },
+  {
+   "agent": "Evaluation agent",
+   "text": "Models whose pooled candidate error got worse and are rejected as a set: LSTM, PILSTMv1."
+  },
+  {
+   "agent": "Drift agent",
+   "text": "PSI drift (baseline 2001-2026 vs recent WY2026, baked in drift/drift_report.json): 10 of 14 stations above the 0.25 drift threshold, worst 09380000 at PSI 5.1422 on log10_flow. Those stations are flagged for early retraining."
+  },
+  {
+   "agent": "Drift agent",
+   "text": "Live PILSTMv1 monthly held-out error recomputed from the baked chart3d predictions vs observed flow, test era WY2025-2026: pooled RMSE 0.2171, early-retrain trigger at 0.2713 (x1.25). No month crossed the trigger."
+  },
+  {
+   "agent": "Orchestrator",
+   "text": "Cycle complete. 8 station candidate(s) passed the evaluation gate and are listed as Waiting on you. Nothing was promoted, no page or model on production was touched."
+  }
+ ]
+}
