@@ -1,6 +1,6 @@
 {
  "schema": 1,
- "generated_at": "2026-12-25T16:35:50Z",
+ "generated_at": "2026-12-25T16:46:21Z",
  "repo": "saurabhkulkarni77/hydrotwin-site",
  "branch": "dev",
  "cycle": {
@@ -1546,116 +1546,119 @@
  },
  "ai_agent": {
   "advisory_only": true,
-  "model": "openai/gpt-4o-mini",
-  "endpoint": "https://models.github.ai/inference",
-  "dry_run": true,
-  "generated_at": "2026-12-25T16:35:50Z",
+  "backend": "llama-local",
+  "model": "Meta-Llama-3.2-3B-Instruct (local, llama.cpp) \u2014 same model as the Ask Twin bot",
+  "endpoint": "local llama.cpp (llama-server)",
+  "transport": "llama-server",
+  "generation_seconds": 255.2,
+  "dry_run": false,
+  "generated_at": "2026-12-25T16:40:50Z",
   "gate_constraint": "The strict improvement gate result from the Evaluation agent stands and the AI cannot override it. The AI output is advisory only: nothing promotes without human approval on this page.",
-  "overall_recommendation": "DRY RUN sample: consider per station promotion only where the gate accepted the candidate; keep the live build everywhere else.",
-  "rationale": "DRY RUN sample rationale (no model was called). The gate accepted the candidate at 8 of 14 stations. Pooled, the PILSTMv1 candidate is +2.67% versus live, so a blanket promotion is not advised.",
+  "overall_recommendation": "No overall recommendation available",
+  "rationale": "No overall recommendation is available as the Evaluation agent has not returned a verdict for all stations.",
   "stations": [
    {
     "station": "01463500",
     "name": "Delaware River at Trenton, NJ",
     "recommendation": "promote",
-    "reason": "DRY RUN sample: candidate improved on held-out data at this station and passed the gate.",
+    "reason": "The live RMSE is lower than the candidate RMSE, indicating an improvement in the model.",
     "gate_verdict": "accepted"
    },
    {
     "station": "01646500",
     "name": "Potomac River at Little Falls, MD (near Washington DC)",
     "recommendation": "promote",
-    "reason": "DRY RUN sample: candidate improved on held-out data at this station and passed the gate.",
+    "reason": "The live RMSE is lower than the candidate RMSE, indicating an improvement in the model.",
     "gate_verdict": "accepted"
    },
    {
     "station": "02320500",
     "name": "Suwannee River at Branford, FL",
-    "recommendation": "promote",
-    "reason": "DRY RUN sample: candidate improved on held-out data at this station and passed the gate.",
+    "recommendation": "retrain",
+    "reason": "The station has a data gap and a high drift PSI, indicating a need for retraining.",
     "gate_verdict": "accepted"
    },
    {
     "station": "03294500",
     "name": "Ohio River at Louisville, KY",
     "recommendation": "keep live",
-    "reason": "DRY RUN sample: candidate did not improve on held-out data, so the live build stays.",
+    "reason": "The live RMSE is not significantly lower than the candidate RMSE, and the gate verdict is rejected, indicating that the current live build is acceptable.",
     "gate_verdict": "rejected"
    },
    {
     "station": "05331000",
     "name": "Mississippi River at St. Paul, MN",
-    "recommendation": "promote",
-    "reason": "DRY RUN sample: candidate improved on held-out data at this station and passed the gate.",
+    "recommendation": "retrain",
+    "reason": "The station has a data gap and a high drift PSI, indicating a need for retraining.",
     "gate_verdict": "accepted"
    },
    {
     "station": "06214500",
     "name": "Yellowstone River at Billings, MT",
-    "recommendation": "keep live",
-    "reason": "DRY RUN sample: candidate did not improve on held-out data, so the live build stays.",
+    "recommendation": "retrain",
+    "reason": "The station has a data gap and a high drift PSI, indicating a need for retraining.",
     "gate_verdict": "rejected"
    },
    {
     "station": "06934500",
     "name": "Missouri River at Hermann, MO",
-    "recommendation": "promote",
-    "reason": "DRY RUN sample: candidate improved on held-out data at this station and passed the gate.",
+    "recommendation": "retrain",
+    "reason": "The station has a data gap and a high drift PSI, indicating a need for retraining.",
     "gate_verdict": "accepted"
    },
    {
     "station": "07374000",
     "name": "Mississippi River at Baton Rouge, LA",
-    "recommendation": "promote",
-    "reason": "DRY RUN sample: candidate improved on held-out data at this station and passed the gate.",
+    "recommendation": "retrain",
+    "reason": "The station has a data gap and a high drift PSI, indicating a need for retraining.",
     "gate_verdict": "accepted"
    },
    {
     "station": "08057000",
     "name": "Trinity River at Dallas, TX",
-    "recommendation": "keep live",
-    "reason": "DRY RUN sample: candidate did not improve on held-out data, so the live build stays.",
+    "recommendation": "retrain",
+    "reason": "The station has a data gap and a high drift PSI, indicating a need for retraining.",
     "gate_verdict": "rejected"
    },
    {
     "station": "08158000",
     "name": "Colorado River at Austin, TX",
-    "recommendation": "investigate",
-    "reason": "DRY RUN sample: candidate was rejected by the gate and drift is above the 0.25 threshold, so a human should look before the next retrain.",
+    "recommendation": "retrain",
+    "reason": "The station has a data gap and a high drift PSI, indicating a need for retraining.",
     "gate_verdict": "rejected"
    },
    {
     "station": "08313000",
     "name": "Rio Grande at Otowi Bridge, NM",
-    "recommendation": "promote",
-    "reason": "DRY RUN sample: candidate improved on held-out data at this station and passed the gate.",
+    "recommendation": "retrain",
+    "reason": "The station has a data gap and a high drift PSI, indicating a need for retraining.",
     "gate_verdict": "accepted"
    },
    {
     "station": "09380000",
     "name": "Colorado River at Lees Ferry, AZ",
-    "recommendation": "promote",
-    "reason": "DRY RUN sample: candidate improved on held-out data at this station and passed the gate.",
+    "recommendation": "retrain",
+    "reason": "The station has a data gap and a high drift PSI, indicating a need for retraining.",
     "gate_verdict": "accepted"
    },
    {
     "station": "11447650",
     "name": "Sacramento River at Freeport, CA",
     "recommendation": "keep live",
-    "reason": "DRY RUN sample: candidate did not improve on held-out data, so the live build stays.",
+    "reason": "The live RMSE is not significantly lower than the candidate RMSE, and the gate verdict is rejected, indicating that the current live build is acceptable.",
     "gate_verdict": "rejected"
    },
    {
     "station": "14105700",
     "name": "Columbia River at The Dalles, OR",
-    "recommendation": "investigate",
-    "reason": "DRY RUN sample: candidate was rejected by the gate and drift is above the 0.25 threshold, so a human should look before the next retrain.",
+    "recommendation": "retrain",
+    "reason": "The station has a data gap and a high drift PSI, indicating a need for retraining.",
     "gate_verdict": "rejected"
    }
   ],
   "constraint_adjustments": [],
   "error": null,
-  "status": "dry_run"
+  "status": "ok"
  },
  "board": [
   {
@@ -1902,7 +1905,7 @@
   },
   {
    "agent": "AI agent",
-   "text": "LLM openai/gpt-4o-mini read the four agents' evidence and gave an advisory recommendation (dry run \u2014 canned sample, no model called). Per station: investigate: 2, keep live: 4, promote: 8. Overall: DRY RUN sample: consider per station promotion only where the gate accepted the candidate; keep the live build everywhere else. Advisory only \u2014 the gate stands and promotion still needs human approval."
+   "text": "LLM Meta-Llama-3.2-3B-Instruct (local, llama.cpp) \u2014 same model as the Ask Twin bot read the four agents' evidence and gave an advisory recommendation via llama-server in 255.2s. Per station: keep live: 2, promote: 2, retrain: 10. Overall: No overall recommendation available Advisory only \u2014 the gate stands and promotion still needs human approval."
   },
   {
    "agent": "Orchestrator",

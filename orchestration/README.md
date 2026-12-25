@@ -37,21 +37,45 @@ and reasons about it in plain language.
   It lands in `retraining-status.json` under `ai_agent` and is
   rendered as its own clearly separated "AI agent" section on
   `retraining.html`.
-* **How it calls the model** — OpenAI-compatible chat completions
-  against the GitHub Models inference endpoint
-  (`https://models.github.ai/inference`).
+* **How it calls the model** — by default it runs the **same model
+  as the site's Ask Twin bot** (`build25/helper_lambda/handler.py`):
+  Meta-Llama-3.2-3B-Instruct (`Llama-3.2-3B-Instruct-Q4_K_M.gguf`),
+  locally with llama.cpp. Mirroring the helper Lambda, it prefers a
+  local llama-server (OpenAI-compatible `/v1/chat/completions`,
+  temperature 0.2, `<|eot_id|>` stop) and falls back to a one-shot
+  llama-completion call with the raw Llama 3 instruct chat template.
+  The model file and binaries are located in this order:
+  1. `HYDROTWIN_LLAMA_MODEL_PATH` / `HYDROTWIN_LLAMA_BIN_DIR` env vars.
+  2. The cache dir `~/workspace/hydrotwin_dev_build/llama_cache/`
+     (outside the git repo). If missing there, the GGUF is downloaded
+     from the same Hugging Face URL the helper bot's model comes from
+     (`unsloth/Llama-3.2-3B-Instruct-GGUF`) and the binaries from the
+     llama.cpp **b12032** Ubuntu x64 release tarball — the same
+     release the repo workflows use.
+
+  An alternate backend — GitHub Models (the original backend) — is
+  selected with `HYDROTWIN_AGENT_BACKEND=github-models`.
 
 Configuration is environment only — no token is ever hardcoded,
 committed, or printed:
 
 | Variable | Meaning |
 |---|---|
-| `GITHUB_TOKEN` | Token for the GitHub Models endpoint. If unset, the step skips gracefully and records `status: "skipped_no_token"` in the `ai_agent` section; the rest of the cycle is unaffected. (In GitHub Actions, the workflow's built-in token can serve, with `models: read` permission.) |
-| `HYDROTWIN_AGENT_MODEL` | Model id. Default `openai/gpt-4o-mini`. |
+| `HYDROTWIN_AGENT_BACKEND` | `llama-local` (default) or `github-models`. |
+| `HYDROTWIN_LLAMA_MODEL_PATH` | Path to the GGUF. Default: the copy in the llama cache (downloaded from Hugging Face if missing). |
+| `HYDROTWIN_LLAMA_BIN_DIR` | Dir holding `llama-server` / `llama-completion`. Default: `llama-b12032/` in the llama cache (downloaded if missing). |
+| `HYDROTWIN_LLAMA_THREADS` | llama.cpp threads. Default `2` (same as the helper Lambda). |
+| `GITHUB_TOKEN` | Only for the `github-models` backend. If unset, that backend skips gracefully and records `status: "skipped_no_token"` in the `ai_agent` section; the rest of the cycle is unaffected. (In GitHub Actions, the workflow's built-in token can serve, with `models: read` permission.) |
+| `HYDROTWIN_AGENT_MODEL` | GitHub Models model id (alternate backend only). Default `openai/gpt-4o-mini`. |
 
-Any API error, timeout, malformed reply, or schema violation falls
-back to "no AI recommendation" (`status: "failed"`, reason recorded).
-The cycle never breaks because of this step.
+If the local model or binaries are unavailable and cannot be
+downloaded, the step skips gracefully (`status:
+"skipped_unavailable"`, reason recorded). Any API error, timeout,
+malformed reply, or schema violation falls back to "no AI
+recommendation" (`status: "failed"`, reason recorded); the local
+backend retries generation once before giving up, since a 3B model
+occasionally drifts from the requested JSON shape. The cycle never
+breaks because of this step.
 
 **Hard constraints — the AI can never override these:**
 
@@ -104,10 +128,10 @@ python3 orchestration/run_cycle.py   # writes retraining-status.json
 python3 orchestration/gen_page.py    # writes retraining.html
 ```
 
-With `GITHUB_TOKEN` set, `run_cycle.py` also runs the AI agent step
-(see above); without it, that step records a graceful skip. Add
-`--ai-dry-run` to exercise the AI step with its canned sample
-response, or `--skip-ai` to omit it.
+`run_cycle.py` also runs the AI agent step (see above) — locally
+with the Llama model by default, no token needed; the GitHub Models
+backend needs `GITHUB_TOKEN`. Add `--ai-dry-run` to exercise the AI
+step with its canned sample response, or `--skip-ai` to omit it.
 
 `.github/workflows/retraining-cycle.yml` does the same on pushes to
 `dev` that touch the cycle's inputs and commits the refreshed snapshot

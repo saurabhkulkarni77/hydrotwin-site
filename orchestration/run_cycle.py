@@ -611,6 +611,7 @@ def main(argv=None):
                   "orchestration/llm_agent.py could not be imported")
         ai_result = {
             "advisory_only": True, "status": "skipped",
+            "backend": None, "transport": None, "generation_seconds": None,
             "model": None, "endpoint": None, "dry_run": False,
             "overall_recommendation": None, "rationale": None,
             "stations": [], "constraint_adjustments": [],

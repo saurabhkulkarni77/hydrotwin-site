@@ -395,7 +395,13 @@ Either way, this page cannot promote anything — promotion is a human decision
                    f'<ul>{items}</ul>')
         dry = (' <span class="pill warn">dry run — canned sample, no model '
                'was called</span>' if ai.get("dry_run") else "")
-        ai_body = f"""<p class="kv">Model <b>{html.escape(str(ai.get('model')))}</b> via the GitHub Models endpoint{dry}</p>
+        if ai.get("backend") == "llama-local":
+            via = " run locally with llama.cpp"
+        elif ai.get("backend") == "github-models":
+            via = " via the GitHub Models endpoint"
+        else:
+            via = ""
+        ai_body = f"""<p class="kv">Model <b>{html.escape(str(ai.get('model')))}</b>{via}{dry}</p>
 <p class="kv">Overall recommendation: <b>{html.escape(ai.get('overall_recommendation') or '')}</b></p>
 <p class="kv">{html.escape(ai.get('rationale') or '')}</p>
 {adj}

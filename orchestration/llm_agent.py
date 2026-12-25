@@ -3,10 +3,31 @@
 
 Runs AFTER the four rule-based agents in orchestration/run_cycle.py
 (Data, Training, Evaluation, Drift). It collects their structured
-outputs, sends a compact evidence summary to an LLM through the GitHub
-Models inference endpoint (OpenAI-compatible chat completions), and
-records the model's structured recommendation in retraining-status.json
-under the "ai_agent" key.
+outputs, sends a compact evidence summary to a large language model,
+and records the model's structured recommendation in
+retraining-status.json under the "ai_agent" key.
+
+Default backend — the SAME model as the site's Ask Twin bot
+(build25/helper_lambda/handler.py): Meta-Llama-3.2-3B-Instruct
+(Llama-3.2-3B-Instruct-Q4_K_M.gguf), run LOCALLY with llama.cpp.
+Mirroring the helper Lambda, inference prefers a local llama-server
+(OpenAI-compatible /v1/chat/completions) and falls back to a one-shot
+llama-completion call with the raw Llama 3 instruct chat template and
+the <|eot_id|> stop token. The model file and the llama.cpp binaries
+are located in this order:
+
+  1. HYDROTWIN_LLAMA_MODEL_PATH / HYDROTWIN_LLAMA_BIN_DIR env vars.
+  2. The cache dir ~/workspace/hydrotwin_dev_build/llama_cache/ —
+     if the GGUF or the binaries are missing there, they are
+     downloaded into it (the GGUF from the same Hugging Face URL the
+     helper Lambda's model comes from; the binaries from the
+     llama.cpp b12032 Ubuntu x64 release tarball — the same release
+     the repo workflows use). Downloads never land in the git repo.
+
+Optional alternate backend — GitHub Models (the original backend):
+set HYDROTWIN_AGENT_BACKEND=github-models. It calls the GitHub
+Models inference endpoint with GITHUB_TOKEN and the model id in
+HYDROTWIN_AGENT_MODEL (default "openai/gpt-4o-mini").
 
 Hard constraints (enforced in code, not just in the prompt):
 
@@ -18,22 +39,20 @@ Hard constraints (enforced in code, not just in the prompt):
     anything; promotion remains a human decision on the page
     (dev -> main), exactly as in the rule-based cycle.
 
-Configuration (environment only — no token is ever hardcoded or printed):
+Failure handling: if the local model/binaries are unavailable and
+cannot be downloaded, the step records status "skipped_unavailable"
+with the reason (the GitHub backend likewise records
+"skipped_no_token" when GITHUB_TOKEN is unset). Any API error,
+timeout, malformed response or schema violation falls back to "no AI
+recommendation" (status "failed") with the reason recorded. The cycle
+itself never breaks because of this step. The local backend retries
+generation once if the first reply fails validation, since a 3B model
+occasionally drifts from the requested JSON shape.
 
-  GITHUB_TOKEN           token for the GitHub Models endpoint. If it
-                         is not set, the step skips gracefully and
-                         records status "skipped_no_token".
-  HYDROTWIN_AGENT_MODEL  model id, default "openai/gpt-4o-mini".
-
-Failure handling: any API error, timeout, malformed response or schema
-violation falls back to "no AI recommendation" (status "failed") with
-the reason recorded. The cycle itself never breaks because of this
-step.
-
-Dry run: `--dry-run` (or run_ai_agent(..., dry_run=True)) skips the
-network entirely and feeds a canned sample LLM response — built from
-the actual gate verdicts so it is schema-valid — through the same
-parse/validate path. The output is marked "dry_run": true.
+Dry run: `--dry-run` (or run_ai_agent(..., dry_run=True)) skips
+inference entirely and feeds a canned sample LLM response — built
+from the actual gate verdicts so it is schema-valid — through the
+same parse/validate path. The output is marked "dry_run": true.
 
 Standalone use (exercises the step against an existing snapshot):
 
@@ -47,13 +66,46 @@ import datetime as dt
 import json
 import os
 import pathlib
+import shutil
+import subprocess
 import sys
+import tarfile
+import time
 import urllib.error
 import urllib.request
 
-ENDPOINT = "https://models.github.ai/inference"
-DEFAULT_MODEL = "openai/gpt-4o-mini"
-TIMEOUT_S = 60
+# ------------------------------------------------------------- backends
+BACKEND_LLAMA = "llama-local"
+BACKEND_GITHUB = "github-models"
+
+GITHUB_ENDPOINT = "https://models.github.ai/inference"
+GITHUB_DEFAULT_MODEL = "openai/gpt-4o-mini"
+GITHUB_TIMEOUT_S = 60
+
+# The Ask Twin bot's model (build25/helper_lambda/handler.py): the
+# same GGUF file, served locally by llama.cpp there and here.
+LLAMA_MODEL_FILE = "Llama-3.2-3B-Instruct-Q4_K_M.gguf"
+LLAMA_MODEL_URL = ("https://huggingface.co/unsloth/"
+                   "Llama-3.2-3B-Instruct-GGUF/resolve/main/"
+                   "Llama-3.2-3B-Instruct-Q4_K_M.gguf")
+LLAMA_MODEL_DISPLAY = ("Meta-Llama-3.2-3B-Instruct (local, llama.cpp) "
+                       "— same model as the Ask Twin bot")
+LLAMA_TARBALL_NAME = "llama-b12032-bin-ubuntu-x64.tar.gz"
+LLAMA_TARBALL_URL = ("https://github.com/ggml-org/llama.cpp/releases/"
+                     "download/b12032/" + LLAMA_TARBALL_NAME)
+LLAMA_BIN_DIR_NAME = "llama-b12032"
+# The cache lives OUTSIDE the git repo: repo/ is
+# ~/workspace/hydrotwin_dev_build/repo, so the cache is its sibling.
+CACHE_DIR = (pathlib.Path(__file__).resolve().parent.parent.parent
+             / "llama_cache")
+LLAMA_PORT = 18099
+LLAMA_CTX = 6144
+LLAMA_MAX_TOKENS = 1200
+LLAMA_TEMPERATURE = 0.2
+LLAMA_THREADS = os.environ.get("HYDROTWIN_LLAMA_THREADS", "2")
+LLAMA_SERVER_START_DEADLINE_S = 300
+LLAMA_GEN_TIMEOUT_S = 1500
+LLAMA_STOPS = ["<|eot_id|>", "<|end_of_text|>"]
 
 VALID_RECOMMENDATIONS = ("promote", "keep live", "retrain", "investigate")
 
@@ -151,39 +203,21 @@ def build_evidence(status):
     }
 
 
-def build_messages(evidence):
+def build_messages(evidence, compact=False):
+    """Chat messages for the model. `compact` drops the pretty-print
+    indent — the local 3B backend uses it to keep prompt processing
+    short on a small CPU."""
+    if compact:
+        evidence_json = json.dumps(evidence, separators=(",", ":"))
+    else:
+        evidence_json = json.dumps(evidence, indent=1)
     return [
         {"role": "system", "content": SYSTEM_PROMPT},
         {"role": "user", "content":
             "Evidence from this retraining cycle (JSON):\n"
-            + json.dumps(evidence, indent=1)
+            + evidence_json
             + "\n\nReturn the JSON decision object now."},
     ]
-
-
-# ------------------------------------------------------------------- LLM IO
-def call_llm(messages, model, token):
-    """One chat-completions call to the GitHub Models endpoint.
-    Returns the message content string. Raises on any failure; the
-    caller converts that into the recorded fallback."""
-    body = json.dumps({
-        "model": model,
-        "messages": messages,
-        "temperature": 0.2,
-    }).encode("utf-8")
-    req = urllib.request.Request(
-        ENDPOINT + "/chat/completions",
-        data=body,
-        headers={
-            "Authorization": f"Bearer {token}",
-            "Content-Type": "application/json",
-            "Accept": "application/json",
-        },
-        method="POST",
-    )
-    with urllib.request.urlopen(req, timeout=TIMEOUT_S) as resp:
-        payload = json.loads(resp.read().decode("utf-8"))
-    return payload["choices"][0]["message"]["content"]
 
 
 def canned_response(evidence):
@@ -297,7 +331,267 @@ def parse_and_validate(content, evidence):
     }, adjustments
 
 
+# ------------------------------------------------- backend: GitHub Models
+def call_github_models(messages, model, token):
+    """One chat-completions call to the GitHub Models endpoint.
+    Returns the message content string. Raises on any failure; the
+    caller converts that into the recorded fallback."""
+    body = json.dumps({
+        "model": model,
+        "messages": messages,
+        "temperature": 0.2,
+    }).encode("utf-8")
+    req = urllib.request.Request(
+        GITHUB_ENDPOINT + "/chat/completions",
+        data=body,
+        headers={
+            "Authorization": f"Bearer {token}",
+            "Content-Type": "application/json",
+            "Accept": "application/json",
+        },
+        method="POST",
+    )
+    with urllib.request.urlopen(req, timeout=GITHUB_TIMEOUT_S) as resp:
+        payload = json.loads(resp.read().decode("utf-8"))
+    return payload["choices"][0]["message"]["content"]
+
+
+# Backwards-compatible alias (the original single-backend name).
+call_llm = call_github_models
+
+
+# ------------------------------------------------ backend: local Llama
+class LlamaUnavailable(Exception):
+    """The local model or llama.cpp binaries are missing and could
+    not be downloaded. The step records a graceful skip."""
+
+
+def _download(url, dest, timeout=120):
+    """Download `url` to `dest` via a .part file + atomic replace.
+    The socket timeout is per-read; the 2 GB GGUF streams in chunks."""
+    tmp = dest.parent / (dest.name + ".part")
+    req = urllib.request.Request(
+        url, headers={"User-Agent": "hydrotwin-orchestration"})
+    with urllib.request.urlopen(req, timeout=timeout) as resp, \
+            open(tmp, "wb") as fh:
+        shutil.copyfileobj(resp, fh, length=1024 * 1024)
+    os.replace(tmp, dest)
+
+
+def ensure_llama_assets():
+    """Locate (downloading if needed) the Llama GGUF and the llama.cpp
+    binaries. Returns a dict with model_path / bin_dir / server_bin /
+    completion_bin. Raises LlamaUnavailable with a plain reason when
+    something is missing and cannot be fetched."""
+    # --- model file
+    model_path = None
+    env_model = os.environ.get("HYDROTWIN_LLAMA_MODEL_PATH")
+    if env_model and pathlib.Path(env_model).is_file():
+        model_path = pathlib.Path(env_model)
+    else:
+        cand = CACHE_DIR / LLAMA_MODEL_FILE
+        if cand.is_file() and cand.stat().st_size > 1_000_000:
+            model_path = cand
+        else:
+            try:
+                CACHE_DIR.mkdir(parents=True, exist_ok=True)
+                _download(LLAMA_MODEL_URL, cand)
+                model_path = cand
+            except Exception as exc:
+                raise LlamaUnavailable(
+                    f"the Llama model file {LLAMA_MODEL_FILE} was not "
+                    f"found in {CACHE_DIR} and downloading it from "
+                    f"Hugging Face failed ({type(exc).__name__}: {exc})")
+
+    # --- llama.cpp binaries
+    def _bins(d):
+        if d is None:
+            return None
+        server = d / "llama-server"
+        completion = d / "llama-completion"
+        if server.is_file() and completion.is_file():
+            return {"bin_dir": d, "server_bin": server,
+                    "completion_bin": completion}
+        return None
+
+    found = None
+    env_bin = os.environ.get("HYDROTWIN_LLAMA_BIN_DIR")
+    if env_bin:
+        found = _bins(pathlib.Path(env_bin))
+    if found is None:
+        found = _bins(CACHE_DIR / LLAMA_BIN_DIR_NAME)
+    if found is None:
+        try:
+            CACHE_DIR.mkdir(parents=True, exist_ok=True)
+            tarball = CACHE_DIR / LLAMA_TARBALL_NAME
+            if not tarball.is_file():
+                _download(LLAMA_TARBALL_URL, tarball)
+            with tarfile.open(tarball) as tf:
+                tf.extractall(CACHE_DIR, filter="data")
+            for name in ("llama-server", "llama-completion"):
+                binary = CACHE_DIR / LLAMA_BIN_DIR_NAME / name
+                if binary.is_file():
+                    binary.chmod(0o755)
+            found = _bins(CACHE_DIR / LLAMA_BIN_DIR_NAME)
+        except Exception as exc:
+            raise LlamaUnavailable(
+                f"the llama.cpp binaries were not found in {CACHE_DIR} "
+                f"and downloading/extracting the {LLAMA_BIN_DIR_NAME} "
+                f"release failed ({type(exc).__name__}: {exc})")
+    if found is None:
+        raise LlamaUnavailable(
+            f"llama-server / llama-completion not present in "
+            f"{CACHE_DIR / LLAMA_BIN_DIR_NAME} after extraction")
+    found["model_path"] = model_path
+    return found
+
+
+def _llama_env(bin_dir):
+    env = dict(os.environ)
+    env["LD_LIBRARY_PATH"] = str(bin_dir) + ":" + env.get("LD_LIBRARY_PATH", "")
+    return env
+
+
+def _server_healthy(url):
+    try:
+        with urllib.request.urlopen(url + "/health", timeout=3) as r:
+            return r.status == 200
+    except Exception:
+        return False
+
+
+def _llama_server_generate(messages, assets):
+    """Mirror of the helper Lambda's primary path: a local
+    llama-server, POSTed an OpenAI-compatible chat-completions
+    request. Returns (content, seconds). The server is started for
+    this one call and stopped again — the cycle is a batch job, not
+    a long-lived service. Raises on any failure."""
+    url = f"http://127.0.0.1:{LLAMA_PORT}"
+    log_path = CACHE_DIR / "llama-agent-server.log"
+    log_fh = open(log_path, "ab")
+    proc = subprocess.Popen(
+        [str(assets["server_bin"]),
+         "-m", str(assets["model_path"]),
+         "-c", str(LLAMA_CTX),
+         "-t", LLAMA_THREADS,
+         "--host", "127.0.0.1",
+         "--port", str(LLAMA_PORT)],
+        stdin=subprocess.DEVNULL, stdout=log_fh,
+        stderr=subprocess.STDOUT, env=_llama_env(assets["bin_dir"]))
+    try:
+        deadline = time.time() + LLAMA_SERVER_START_DEADLINE_S
+        healthy = False
+        while time.time() < deadline:
+            if proc.poll() is not None:
+                break  # died during load; caller falls back to the CLI
+            if _server_healthy(url):
+                healthy = True
+                break
+            time.sleep(1.0)
+        if not healthy:
+            raise RuntimeError(
+                f"llama-server did not become healthy within "
+                f"{LLAMA_SERVER_START_DEADLINE_S}s (see {log_path})")
+        body = json.dumps({
+            "model": "llama-3.2-3b-instruct",
+            "messages": messages,
+            "temperature": LLAMA_TEMPERATURE,
+            "max_tokens": LLAMA_MAX_TOKENS,
+            "seed": 42,
+            "stop": LLAMA_STOPS,
+        }).encode("utf-8")
+        req = urllib.request.Request(
+            url + "/v1/chat/completions", data=body,
+            headers={"Content-Type": "application/json"}, method="POST")
+        t0 = time.time()
+        with urllib.request.urlopen(req, timeout=LLAMA_GEN_TIMEOUT_S) as resp:
+            payload = json.loads(resp.read().decode("utf-8"))
+        return payload["choices"][0]["message"]["content"], time.time() - t0
+    finally:
+        proc.terminate()
+        try:
+            proc.wait(timeout=15)
+        except Exception:
+            proc.kill()
+        log_fh.close()
+
+
+def _llama_template_prompt(messages):
+    """The raw Llama 3 instruct chat template, exactly as the helper
+    Lambda builds it for its llama-completion fallback."""
+    system = next((m["content"] for m in messages
+                   if m.get("role") == "system"), "")
+    user = next((m["content"] for m in messages
+                 if m.get("role") == "user"), "")
+    return (
+        "<|begin_of_text|><|start_header_id|>system<|end_header_id|>\n\n"
+        + system + "<|eot_id|>"
+        "<|start_header_id|>user<|end_header_id|>\n\n"
+        + user + "<|eot_id|>"
+        "<|start_header_id|>assistant<|end_header_id|>\n\n"
+    )
+
+
+def _clean_cli(out):
+    # Same defensive cleanup as the helper Lambda: cut at any
+    # chat-token remnant, then strip llama-completion's console
+    # marker ("> EOF by user").
+    out = (out or "").split("<|")[0].strip()
+    marker = out.rfind("EOF by user")
+    if marker != -1:
+        out = out[:marker].rstrip().rstrip(">").strip()
+    return out
+
+
+def _llama_cli_generate(messages, assets):
+    """One-shot llama-completion fallback (the helper Lambda's
+    fallback path). Returns (content, seconds). Raises on failure."""
+    prompt = _llama_template_prompt(messages)
+    t0 = time.time()
+    proc = subprocess.run(
+        [str(assets["completion_bin"]),
+         "-m", str(assets["model_path"]),
+         "-p", prompt,
+         "-n", str(LLAMA_MAX_TOKENS),
+         "-c", str(LLAMA_CTX),
+         "-t", LLAMA_THREADS,
+         "--temp", str(LLAMA_TEMPERATURE),
+         "--seed", "42",
+         "--no-display-prompt",
+         "-r", "<|eot_id|>"],
+        capture_output=True, text=True,
+        timeout=LLAMA_GEN_TIMEOUT_S, env=_llama_env(assets["bin_dir"]))
+    out = _clean_cli(proc.stdout or "")
+    if not out:
+        raise RuntimeError(
+            f"llama-completion produced no output "
+            f"(exit {proc.returncode}): {(proc.stderr or '')[-300:]}")
+    return out, time.time() - t0
+
+
+def call_llama_local(messages):
+    """Run the local Llama backend. Prefers llama-server, falls back
+    to llama-completion. Returns (content, transport, seconds).
+    Raises LlamaUnavailable when the assets cannot be located, and
+    RuntimeError when both inference paths fail."""
+    assets = ensure_llama_assets()
+    try:
+        content, secs = _llama_server_generate(messages, assets)
+        return content, "llama-server", secs
+    except Exception:
+        content, secs = _llama_cli_generate(messages, assets)
+        return content, "llama-completion", secs
+
+
 # -------------------------------------------------------------------- step
+def _selected_backend():
+    raw = (os.environ.get("HYDROTWIN_AGENT_BACKEND")
+           or BACKEND_LLAMA).strip().lower()
+    if raw in ("github", "github-models", "github_models"):
+        return BACKEND_GITHUB
+    return BACKEND_LLAMA
+
+
 def run_ai_agent(status, dry_run=False, log=None):
     """Run the AI agent step over the assembled cycle outputs.
 
@@ -305,11 +599,20 @@ def run_ai_agent(status, dry_run=False, log=None):
     carry data_agent / training_agent / evaluation_agent / drift_agent
     / cycle / board). Returns the "ai_agent" section dict. Never
     raises: every failure mode is recorded in the returned dict."""
-    model = os.environ.get("HYDROTWIN_AGENT_MODEL", DEFAULT_MODEL)
+    backend = _selected_backend()
+    if backend == BACKEND_GITHUB:
+        model = os.environ.get("HYDROTWIN_AGENT_MODEL", GITHUB_DEFAULT_MODEL)
+        endpoint = GITHUB_ENDPOINT
+    else:
+        model = LLAMA_MODEL_DISPLAY
+        endpoint = "local llama.cpp"
     base = {
         "advisory_only": True,
+        "backend": backend,
         "model": model,
-        "endpoint": ENDPOINT,
+        "endpoint": endpoint,
+        "transport": None,
+        "generation_seconds": None,
         "dry_run": bool(dry_run),
         "generated_at": dt.datetime.now(dt.timezone.utc)
                         .strftime("%Y-%m-%dT%H:%M:%SZ"),
@@ -338,29 +641,73 @@ def run_ai_agent(status, dry_run=False, log=None):
         _log(log, base)
         return base
 
-    token = os.environ.get("GITHUB_TOKEN")
-    if not token:
-        base["status"] = "skipped_no_token"
-        base["error"] = ("GITHUB_TOKEN is not set, so the AI agent step "
-                         "was skipped and no model was called.")
+    if backend == BACKEND_GITHUB:
+        token = os.environ.get("GITHUB_TOKEN")
+        if not token:
+            base["status"] = "skipped_no_token"
+            base["error"] = ("GITHUB_TOKEN is not set, so the AI agent "
+                             "step was skipped and no model was called.")
+            _log(log, base)
+            return base
+        try:
+            content = call_github_models(build_messages(evidence),
+                                         model, token)
+            decision, adjustments = parse_and_validate(content, evidence)
+        except urllib.error.HTTPError as exc:
+            base["status"] = "failed"
+            base["error"] = (f"GitHub Models API returned HTTP {exc.code}; "
+                             f"no AI recommendation recorded.")
+        except Exception as exc:
+            base["status"] = "failed"
+            base["error"] = (f"AI agent call/parse failed "
+                             f"({type(exc).__name__}: {exc}); no AI "
+                             f"recommendation recorded.")
+        else:
+            base["status"] = "ok"
+            base.update(decision)
+            base["constraint_adjustments"] = adjustments
         _log(log, base)
         return base
 
-    try:
-        content = call_llm(build_messages(evidence), model, token)
-        decision, adjustments = parse_and_validate(content, evidence)
-    except urllib.error.HTTPError as exc:
-        base["status"] = "failed"
-        base["error"] = (f"GitHub Models API returned HTTP {exc.code}; "
-                         f"no AI recommendation recorded.")
-    except Exception as exc:
-        base["status"] = "failed"
-        base["error"] = (f"AI agent call/parse failed ({type(exc).__name__}: "
-                         f"{exc}); no AI recommendation recorded.")
-    else:
-        base["status"] = "ok"
-        base.update(decision)
-        base["constraint_adjustments"] = adjustments
+    # --- default backend: the local Llama (same model as Ask Twin).
+    # Compact evidence JSON keeps prompt processing short on a small
+    # CPU. One retry if the first reply fails validation — a 3B model
+    # occasionally drifts from the requested JSON shape.
+    messages = build_messages(evidence, compact=True)
+    last_exc = None
+    for attempt in (1, 2):
+        try:
+            content, transport, secs = call_llama_local(messages)
+            decision, adjustments = parse_and_validate(content, evidence)
+        except LlamaUnavailable as exc:
+            base["status"] = "skipped_unavailable"
+            base["error"] = (f"AI agent step skipped: {exc} No model "
+                             f"was called.")
+            _log(log, base)
+            return base
+        except Exception as exc:
+            last_exc = exc
+            if attempt == 1:
+                messages = messages + [{
+                    "role": "user",
+                    "content": ("Your previous reply was not valid. "
+                                "Reply with ONLY the JSON decision "
+                                "object, exactly the shape requested, "
+                                "one entry per station, no other text."),
+                }]
+                continue
+            base["status"] = "failed"
+            base["error"] = (f"AI agent call/parse failed after a retry "
+                             f"({type(exc).__name__}: {exc}); no AI "
+                             f"recommendation recorded.")
+        else:
+            base["status"] = "ok"
+            base["transport"] = transport
+            base["generation_seconds"] = round(secs, 1)
+            base["endpoint"] = f"local llama.cpp ({transport})"
+            base.update(decision)
+            base["constraint_adjustments"] = adjustments
+            break
     _log(log, base)
     return base
 
@@ -375,19 +722,23 @@ def _log(log, result):
         for r in result["stations"]:
             counts[r["recommendation"]] = counts.get(r["recommendation"], 0) + 1
         summary = ", ".join(f"{k}: {v}" for k, v in sorted(counts.items()))
+        how = ""
+        if result["status"] == "ok" and result.get("backend") == BACKEND_LLAMA:
+            how = (f" via {result.get('transport')} in "
+                   f"{result.get('generation_seconds')}s")
         log.append(("AI agent",
                     f"LLM {result['model']} read the four agents' evidence "
-                    f"and gave an advisory recommendation{tag}. Per station: "
-                    f"{summary}. Overall: {result['overall_recommendation']} "
-                    f"Advisory only — the gate stands and promotion still "
-                    f"needs human approval."))
+                    f"and gave an advisory recommendation{tag}{how}. "
+                    f"Per station: {summary}. Overall: "
+                    f"{result['overall_recommendation']} Advisory only — "
+                    f"the gate stands and promotion still needs human "
+                    f"approval."))
         for adj in result["constraint_adjustments"]:
             log.append(("AI agent", "Constraint enforced: " + adj))
-    elif result["status"] == "skipped_no_token":
+    elif result["status"] in ("skipped_no_token", "skipped_unavailable"):
         log.append(("AI agent",
-                    "Skipped: GITHUB_TOKEN is not set, so no model was "
-                    "called and there is no AI recommendation this cycle. "
-                    "The rule-based results above stand on their own."))
+                    f"Skipped: {result['error']} The rule-based results "
+                    f"above stand on their own."))
     else:
         log.append(("AI agent",
                     f"No AI recommendation this cycle. {result['error']} "
@@ -401,8 +752,8 @@ def main(argv=None):
                     "retraining-status.json and write the ai_agent "
                     "section back into it.")
     ap.add_argument("--dry-run", action="store_true",
-                    help="use the canned sample response; no token, "
-                         "no network")
+                    help="use the canned sample response; no model, "
+                         "no inference")
     ap.add_argument("--status", default="retraining-status.json",
                     help="path to retraining-status.json "
                          "(default: ./retraining-status.json)")
@@ -416,7 +767,8 @@ def main(argv=None):
     status["ai_agent"] = result
     path.write_text(json.dumps(status, indent=1), encoding="utf-8")
     print(f"ai_agent status: {result['status']} "
-          f"(model {result['model']}, dry_run={result['dry_run']})")
+          f"(backend {result['backend']}, model {result['model']}, "
+          f"dry_run={result['dry_run']})")
     if result["error"]:
         print(f"note: {result['error']}")
     if result["overall_recommendation"]:
