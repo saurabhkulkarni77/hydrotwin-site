@@ -29,6 +29,15 @@ set HYDROTWIN_AGENT_BACKEND=github-models. It calls the GitHub
 Models inference endpoint with GITHUB_TOKEN and the model id in
 HYDROTWIN_AGENT_MODEL (default "openai/gpt-4o-mini").
 
+This module also hosts a second, separate AI step, run_swap_agent():
+the model-swap review. It reads the rule-based swap advisor's
+candidates (orchestration/swap_advisor.py — stations where another
+roster model beats the live champion on the live build by a clear
+margin) and returns an advisory verdict per candidate ("suggest
+swap" / "keep current" / "needs a retrain-cycle test"), validated
+numerically against the supplied errors. Same backends, same
+failure handling, same advisory-only rule.
+
 Hard constraints (enforced in code, not just in the prompt):
 
   * The strict-improvement gate result from the Evaluation agent
@@ -743,6 +752,357 @@ def _log(log, result):
         log.append(("AI agent",
                     f"No AI recommendation this cycle. {result['error']} "
                     f"The rule-based results above stand on their own."))
+
+
+# ------------------------------------------------------- swap advisor AI
+# A second, separate AI step: the model-swap review. The rule-based
+# swap advisor (orchestration/swap_advisor.py) has already computed,
+# per station, whether another roster model beats the live champion
+# on the live build by a clear margin. This step asks the LLM to
+# review each swap CANDIDATE and return an advisory verdict. It is
+# kept separate from the main AI step above (own prompt, own
+# validation) so neither can contaminate the other.
+SWAP_VALID_VERDICTS = ("suggest swap", "keep current",
+                       "needs a retrain-cycle test")
+
+SWAP_GATE_CONSTRAINT = (
+    "A swap is only ever a suggestion. 'suggest swap' is allowed only "
+    "where the suggested model's held-out error on the live build "
+    "actually beats the live champion's in the supplied data; that is "
+    "re-checked in code. Nothing changes live without human approval."
+)
+
+SWAP_SYSTEM_PROMPT = """You are the AI agent reviewing model-swap candidates in the HydroTwin river digital twin's retraining orchestration. A rule-based swap advisor compared the live daily champion model against every other roster model at each station, using held-out log-flow RMSE from the SAME live build (protocol A) scored on the same untouched WY2026 windows. You are given only the stations where another model beat the champion by a clear margin (the swap candidates), with both models' errors on the live build and on the newer candidate build (protocol B).
+
+For each candidate give ONE advisory verdict:
+- "suggest swap": the suggested model beats the champion on the live build AND also beats it on the candidate build, so the swap looks supported by both builds.
+- "needs a retrain-cycle test": the suggested model beats the champion on the live build but NOT on the candidate build, so the evidence conflicts and a fresh retrain-cycle test should settle it before anyone swaps.
+- "keep current": despite the margin, the numbers do not justify suggesting a swap.
+
+Hard rules: base every verdict only on the numbers given; do not invent numbers; you cannot change anything live — a human decides. Reply with ONLY a JSON object, no markdown fences, of exactly this shape:
+{"overall_recommendation": "<one short sentence>",
+ "swaps": [{"station": "<USGS id>", "verdict": "suggest swap|keep current|needs a retrain-cycle test", "reason": "<one short sentence>"}, ...]}
+Include one entry for every candidate station in the evidence."""
+
+
+def build_swap_evidence(status):
+    """Compact evidence for the swap review: the swap candidates the
+    rule-based advisor found, with the exact numbers the verdicts
+    must be grounded in (plus PSI drift as context)."""
+    sw = status.get("swap_advisor", {}) or {}
+    dr = status.get("drift_agent", {})
+    psi_by = {r["station"]: r for r in dr.get("psi", [])}
+    candidates = []
+    for r in sw.get("stations", []):
+        if not r.get("has_candidate"):
+            continue
+        candidates.append({
+            "station": r["station"],
+            "name": r["name"],
+            "current_model": r["current_model"],
+            "champion_live_rmse": r["champion_live_rmse"],
+            "suggested_model": r["best_alternative_model"],
+            "suggested_live_rmse": r["alternative_live_rmse"],
+            "margin_pct": r["margin_pct"],
+            "champion_candidate_rmse": r["champion_candidate_rmse"],
+            "suggested_candidate_rmse": r["alternative_candidate_rmse"],
+            "suggested_wins_on_candidate_build":
+                r["alternative_wins_on_candidate_build"],
+            "n_windows": r["n_windows"],
+            "drift_psi": psi_by.get(r["station"], {}).get("psi"),
+        })
+    return {
+        "champion": sw.get("champion"),
+        "margin_threshold_pct": sw.get("margin_threshold_pct"),
+        "basis": sw.get("basis"),
+        "summary": sw.get("summary", {}),
+        "candidates": candidates,
+    }
+
+
+def build_swap_messages(evidence, compact=False):
+    if compact:
+        evidence_json = json.dumps(evidence, separators=(",", ":"))
+    else:
+        evidence_json = json.dumps(evidence, indent=1)
+    return [
+        {"role": "system", "content": SWAP_SYSTEM_PROMPT},
+        {"role": "user", "content":
+            "Model-swap candidates from this cycle (JSON):\n"
+            + evidence_json
+            + "\n\nReturn the JSON decision object now."},
+    ]
+
+
+def canned_swap_response(evidence):
+    """Sample swap response for --dry-run, derived from the actual
+    candidate numbers so it passes the same validation."""
+    swaps = []
+    for c in evidence["candidates"]:
+        if c["suggested_wins_on_candidate_build"]:
+            verdict = "suggest swap"
+            reason = ("DRY RUN sample: the suggested model beats the "
+                      "champion on both the live and the candidate "
+                      "build at this station.")
+        else:
+            verdict = "needs a retrain-cycle test"
+            reason = ("DRY RUN sample: the suggested model wins on "
+                      "the live build but not on the candidate build, "
+                      "so a retrain-cycle test should settle it.")
+        swaps.append({"station": c["station"], "verdict": verdict,
+                      "reason": reason})
+    return json.dumps({
+        "overall_recommendation":
+            "DRY RUN sample: review the per-station swap verdicts; "
+            "nothing changes live without human approval.",
+        "swaps": swaps,
+    })
+
+
+def parse_and_validate_swaps(content, evidence):
+    """Parse the LLM's swap reply and validate it against the swap
+    evidence. Enforces the hard swap constraint numerically. Returns
+    (decision, adjustments). Raises ValueError on schema problems."""
+    text = content.strip()
+    if text.startswith("```"):
+        text = text.strip("`")
+        if text.startswith("json"):
+            text = text[4:]
+    start, end = text.find("{"), text.rfind("}")
+    if start < 0 or end <= start:
+        raise ValueError("response contains no JSON object")
+    obj = json.loads(text[start:end + 1])
+
+    overall = obj.get("overall_recommendation")
+    rows = obj.get("swaps")
+    if not isinstance(overall, str) or not overall.strip():
+        raise ValueError("overall_recommendation missing or not a string")
+    if not isinstance(rows, list) or not rows:
+        raise ValueError("swaps missing or not a non-empty list")
+
+    by_id = {c["station"]: c for c in evidence["candidates"]}
+    adjustments = []
+    out_rows = []
+    seen = set()
+    for row in rows:
+        if not isinstance(row, dict):
+            raise ValueError("swap entry is not an object")
+        sid = row.get("station")
+        verdict = row.get("verdict")
+        reason = row.get("reason", "")
+        if sid not in by_id:
+            raise ValueError(f"station in response is not a swap "
+                             f"candidate: {sid!r}")
+        if verdict not in SWAP_VALID_VERDICTS:
+            raise ValueError(f"invalid swap verdict for {sid}: {verdict!r}")
+        if sid in seen:
+            raise ValueError(f"duplicate station in response: {sid}")
+        seen.add(sid)
+        cand = by_id[sid]
+        # HARD CONSTRAINT, checked numerically against the supplied
+        # data: "suggest swap" is allowed only when the suggested
+        # model's live-build held-out error actually beats the live
+        # champion's at this station.
+        if verdict == "suggest swap" and not (
+                cand["suggested_live_rmse"] is not None
+                and cand["champion_live_rmse"] is not None
+                and cand["suggested_live_rmse"] < cand["champion_live_rmse"]):
+            adjustments.append(
+                f"{sid}: AI said 'suggest swap' but the supplied data "
+                f"does not show {cand['suggested_model']} beating "
+                f"{cand['current_model']} on the live build "
+                f"({cand['suggested_live_rmse']} vs "
+                f"{cand['champion_live_rmse']}); downgraded to "
+                f"'keep current'.")
+            verdict = "keep current"
+        out_rows.append({
+            "station": sid,
+            "name": cand["name"],
+            "current_model": cand["current_model"],
+            "suggested_model": cand["suggested_model"],
+            "champion_live_rmse": cand["champion_live_rmse"],
+            "suggested_live_rmse": cand["suggested_live_rmse"],
+            "margin_pct": cand["margin_pct"],
+            "verdict": verdict,
+            "reason": str(reason).strip(),
+        })
+    missing = [sid for sid in by_id if sid not in seen]
+    if missing:
+        raise ValueError("response is missing candidate stations: "
+                         + ", ".join(sorted(missing)))
+    out_rows.sort(key=lambda r: r["station"])
+    return {
+        "overall_recommendation": overall.strip(),
+        "verdicts": out_rows,
+    }, adjustments
+
+
+def run_swap_agent(status, dry_run=False, log=None):
+    """Run the AI model-swap review over the swap advisor's analysis.
+
+    `status` must already carry "swap_advisor" (the rule-based
+    analysis from orchestration/swap_advisor.py). Returns the swap
+    "ai_agent" dict. Never raises: every failure mode is recorded.
+    When the analysis found no swap candidates there is nothing to
+    review, so no model is called (status "no_candidates")."""
+    backend = _selected_backend()
+    if backend == BACKEND_GITHUB:
+        model = os.environ.get("HYDROTWIN_AGENT_MODEL", GITHUB_DEFAULT_MODEL)
+        endpoint = GITHUB_ENDPOINT
+    else:
+        model = LLAMA_MODEL_DISPLAY
+        endpoint = "local llama.cpp"
+    base = {
+        "advisory_only": True,
+        "backend": backend,
+        "model": model,
+        "endpoint": endpoint,
+        "transport": None,
+        "generation_seconds": None,
+        "dry_run": bool(dry_run),
+        "generated_at": dt.datetime.now(dt.timezone.utc)
+                        .strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "gate_constraint": SWAP_GATE_CONSTRAINT,
+        "overall_recommendation": None,
+        "verdicts": [],
+        "constraint_adjustments": [],
+        "error": None,
+    }
+
+    evidence = build_swap_evidence(status)
+    if not evidence["candidates"]:
+        base["status"] = "no_candidates"
+        base["error"] = ("The swap advisor found no swap candidates "
+                         "this cycle, so there was nothing for the AI "
+                         "to review and no model was called.")
+        _log_swap(log, base)
+        return base
+
+    if dry_run:
+        base["status"] = "dry_run"
+        raw = canned_swap_response(evidence)
+        try:
+            decision, adjustments = parse_and_validate_swaps(raw, evidence)
+        except Exception as exc:
+            base["status"] = "failed"
+            base["error"] = f"dry-run sample failed validation: {exc}"
+            _log_swap(log, base)
+            return base
+        base.update(decision)
+        base["constraint_adjustments"] = adjustments
+        _log_swap(log, base)
+        return base
+
+    if backend == BACKEND_GITHUB:
+        token = os.environ.get("GITHUB_TOKEN")
+        if not token:
+            base["status"] = "skipped_no_token"
+            base["error"] = ("GITHUB_TOKEN is not set, so the AI swap "
+                             "review was skipped and no model was "
+                             "called.")
+            _log_swap(log, base)
+            return base
+        try:
+            content = call_github_models(build_swap_messages(evidence),
+                                         model, token)
+            decision, adjustments = parse_and_validate_swaps(content,
+                                                             evidence)
+        except urllib.error.HTTPError as exc:
+            base["status"] = "failed"
+            base["error"] = (f"GitHub Models API returned HTTP "
+                             f"{exc.code}; no AI swap verdicts "
+                             f"recorded.")
+        except Exception as exc:
+            base["status"] = "failed"
+            base["error"] = (f"AI swap call/parse failed "
+                             f"({type(exc).__name__}: {exc}); no AI "
+                             f"swap verdicts recorded.")
+        else:
+            base["status"] = "ok"
+            base.update(decision)
+            base["constraint_adjustments"] = adjustments
+        _log_swap(log, base)
+        return base
+
+    # --- default backend: the local Llama (same model as Ask Twin).
+    messages = build_swap_messages(evidence, compact=True)
+    last_exc = None
+    for attempt in (1, 2):
+        try:
+            content, transport, secs = call_llama_local(messages)
+            decision, adjustments = parse_and_validate_swaps(content,
+                                                             evidence)
+        except LlamaUnavailable as exc:
+            base["status"] = "skipped_unavailable"
+            base["error"] = (f"AI swap review skipped: {exc} No model "
+                             f"was called.")
+            _log_swap(log, base)
+            return base
+        except Exception as exc:
+            last_exc = exc
+            if attempt == 1:
+                messages = messages + [{
+                    "role": "user",
+                    "content": ("Your previous reply was not valid. "
+                                "Reply with ONLY the JSON decision "
+                                "object, exactly the shape requested, "
+                                "one entry per candidate station, no "
+                                "other text."),
+                }]
+                continue
+            base["status"] = "failed"
+            base["error"] = (f"AI swap call/parse failed after a retry "
+                             f"({type(exc).__name__}: {exc}); no AI "
+                             f"swap verdicts recorded.")
+        else:
+            base["status"] = "ok"
+            base["transport"] = transport
+            base["generation_seconds"] = round(secs, 1)
+            base["endpoint"] = f"local llama.cpp ({transport})"
+            base.update(decision)
+            base["constraint_adjustments"] = adjustments
+            break
+    _log_swap(log, base)
+    return base
+
+
+def _log_swap(log, result):
+    if log is None:
+        return
+    if result["status"] in ("ok", "dry_run"):
+        tag = " (dry run — canned sample, no model called)" \
+            if result["status"] == "dry_run" else ""
+        counts = {}
+        for r in result["verdicts"]:
+            counts[r["verdict"]] = counts.get(r["verdict"], 0) + 1
+        summary = ", ".join(f"{k}: {v}" for k, v in sorted(counts.items()))
+        how = ""
+        if result["status"] == "ok" and result.get("backend") == BACKEND_LLAMA:
+            how = (f" via {result.get('transport')} in "
+                   f"{result.get('generation_seconds')}s")
+        log.append(("AI swap review",
+                    f"LLM {result['model']} reviewed the swap "
+                    f"candidates and gave advisory verdicts{tag}{how}. "
+                    f"Per candidate: {summary}. Overall: "
+                    f"{result['overall_recommendation']} Advisory "
+                    f"only — nothing changes live without human "
+                    f"approval."))
+        for adj in result["constraint_adjustments"]:
+            log.append(("AI swap review", "Constraint enforced: " + adj))
+    elif result["status"] == "no_candidates":
+        log.append(("AI swap review",
+                    "No swap candidates this cycle, so the AI swap "
+                    "review had nothing to review; no model was "
+                    "called."))
+    elif result["status"] in ("skipped_no_token", "skipped_unavailable"):
+        log.append(("AI swap review",
+                    f"Skipped: {result['error']} The rule-based swap "
+                    f"candidates above stand on their own."))
+    else:
+        log.append(("AI swap review",
+                    f"No AI swap verdicts this cycle. {result['error']} "
+                    f"The rule-based swap candidates above stand on "
+                    f"their own."))
 
 
 # --------------------------------------------------------------------- CLI

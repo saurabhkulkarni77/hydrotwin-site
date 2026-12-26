@@ -42,6 +42,18 @@ The four worker steps ("agents"):
                        with a plain-language rationale. It cannot
                        override the gate and cannot promote anything;
                        see orchestration/README.md.
+  6. Swap advisor    — a rule-based step (orchestration/
+                       swap_advisor.py) that asks whether the live
+                       champion is even the right model per station:
+                       it compares the champion's held-out error on
+                       the live build against every other roster
+                       model's at the same station (same WY2026
+                       windows, drift/drift_report.json) and records
+                       a swap candidate where another model wins by a
+                       clear margin. The AI agent then reviews each
+                       candidate (llm_agent.run_swap_agent) and gives
+                       an advisory verdict. Nothing swaps live —
+                       human approval required, as everywhere here.
 
 Every number in the output JSON is computed by this run from repo files.
 No value is hand-written. Run from anywhere:
@@ -64,6 +76,10 @@ try:
     import llm_agent
 except Exception:  # the AI step must never break the cycle
     llm_agent = None
+try:
+    import swap_advisor
+except Exception:  # the swap step must never break the cycle either
+    swap_advisor = None
 
 # Feed status thresholds (also printed on the page).
 COV_OK = 99.5      # % of axis days present
@@ -596,6 +612,21 @@ def main(argv=None):
     board = build_board(stations, data_rows, training, evaluation,
                         drift, registry)
 
+    # ---- swap advisor (rule based): is the live champion the right
+    # model at each station? Runs before the AI steps so both the AI
+    # agent and the dedicated AI swap review can see its output.
+    names = {r["station"]: r["name"] for r in data_rows}
+    if swap_advisor is not None:
+        swap = swap_advisor.analyse_swaps(drift_report, registry,
+                                          stations, names, log)
+    else:
+        swap = {"champion": registry["champions"]["daily"],
+                "stations": [], "summary": {},
+                "ai_agent": None}
+        log.append(("Swap advisor",
+                    "Skipped: orchestration/swap_advisor.py could not "
+                    "be imported."))
+
     waiting = [b["station"] for b in board
                if b["stages"]["approval"] == "waiting"]
 
@@ -606,6 +637,17 @@ def main(argv=None):
                     "thresholds": {"coverage_ok_pct": COV_OK,
                                    "coverage_watch_pct": COV_WATCH,
                                    "lag_ok_days": LAG_OK_DAYS}}
+    status_so_far = {
+        "cycle": {"dataset": registry["dataset"],
+                  "champions": registry["champions"],
+                  "stations_waiting_approval": waiting},
+        "data_agent": data_section,
+        "training_agent": training,
+        "evaluation_agent": evaluation,
+        "drift_agent": drift,
+        "swap_advisor": swap,
+        "board": board,
+    }
     if args.skip_ai or llm_agent is None:
         reason = ("--skip-ai was passed" if args.skip_ai else
                   "orchestration/llm_agent.py could not be imported")
@@ -622,17 +664,29 @@ def main(argv=None):
         }
         log.append(("AI agent", ai_result["error"]))
     else:
-        status_so_far = {
-            "cycle": {"dataset": registry["dataset"],
-                      "champions": registry["champions"],
-                      "stations_waiting_approval": waiting},
-            "data_agent": data_section,
-            "training_agent": training,
-            "evaluation_agent": evaluation,
-            "drift_agent": drift,
-            "board": board,
-        }
         ai_result = llm_agent.run_ai_agent(
+            status_so_far, dry_run=args.ai_dry_run, log=log)
+
+    # ---- AI swap review (LLM, advisory only): reviews the swap
+    # advisor's candidates and returns a verdict per candidate. It
+    # cannot change anything live; a swap needs human approval.
+    if args.skip_ai or llm_agent is None:
+        reason = ("--skip-ai was passed" if args.skip_ai else
+                  "orchestration/llm_agent.py could not be imported")
+        swap["ai_agent"] = {
+            "advisory_only": True, "status": "skipped",
+            "backend": None, "transport": None,
+            "generation_seconds": None, "model": None, "endpoint": None,
+            "dry_run": False, "overall_recommendation": None,
+            "verdicts": [], "constraint_adjustments": [],
+            "gate_constraint": (
+                "A swap is only ever a suggestion; nothing changes "
+                "live without human approval."),
+            "error": f"AI swap review skipped: {reason}.",
+        }
+        log.append(("AI swap review", swap["ai_agent"]["error"]))
+    else:
+        swap["ai_agent"] = llm_agent.run_swap_agent(
             status_so_far, dry_run=args.ai_dry_run, log=log)
 
     log.append(("Orchestrator",
@@ -661,6 +715,7 @@ def main(argv=None):
         "evaluation_agent": evaluation,
         "drift_agent": drift,
         "ai_agent": ai_result,
+        "swap_advisor": swap,
         "board": board,
         "log": [{"agent": a, "text": t} for a, t in log],
     }

@@ -69,6 +69,10 @@ STATUS_PILL = {
     "waiting": ("waitst", "waiting"),
     "promote": ("ok", "promote"), "keep live": ("neut", "keep live"),
     "retrain": ("warn", "retrain"), "investigate": ("bad", "investigate"),
+    "suggest swap": ("ok", "suggest swap"),
+    "keep current": ("neut", "keep current"),
+    "needs a retrain-cycle test": ("warn", "retrain-cycle test"),
+    "swap candidate": ("prod", "swap candidate"),
 }
 
 
@@ -165,7 +169,9 @@ candidate, an <b>Evaluation agent</b> that gates the candidate against the live
 build on held-out data, and a <b>Drift agent</b> that watches live error and
 flags early retrains. After those four, an <b>AI agent</b> — a large language
 model — reads their combined evidence and adds an advisory recommendation
-(see its own section below; it decides nothing). This page is pre-rendered from
+(see its own section below; it decides nothing). A <b>Swap advisor</b> then
+checks whether the live champion is even the right model at each station,
+and the AI agent reviews its swap candidates (last section below). This page is pre-rendered from
 <a href="retraining-status.json"><code>retraining-status.json</code></a>,
 computed by <code>orchestration/run_cycle.py</code> from this repo's own
 data — every number below was recomputed by the latest cycle run.</p>
@@ -420,6 +426,107 @@ improvement gate verdicts stand exactly as the Evaluation agent computed
 them, the AI cannot override them, and nothing promotes without human
 approval on this page.</div>
 {ai_body}
+</section>
+""")
+
+    # ---- model swap suggestions: rule-based swap advisor numbers
+    # plus the AI agent's advisory verdict per candidate. A swap is a
+    # suggestion only; nothing changes live without human approval.
+    sw = s.get("swap_advisor")
+    if not sw:
+        swap_body = ('<p class="kv">This snapshot predates the swap '
+                     'advisor — no swap analysis was recorded for '
+                     'this cycle.</p>')
+    else:
+        sai = sw.get("ai_agent") or {}
+        verdicts = {v["station"]: v for v in sai.get("verdicts", [])}
+        swrows = ""
+        for r in sw["stations"]:
+            if r.get("data_status") != "ok":
+                swrows += (
+                    f'<tr><td><b>{html.escape(r["name"])}</b><br>'
+                    f'<span class="muted">USGS {r["station"]}</span></td>'
+                    f'<td colspan="6" class="muted">Per-model held-out '
+                    f'errors are not baked for this station, so no '
+                    f'swap comparison could be computed.</td></tr>')
+                continue
+            cand = (' ' + pill("swap candidate")
+                    if r["has_candidate"] else "")
+            cross = ("also beats the champion on the candidate build"
+                     if r["alternative_wins_on_candidate_build"]
+                     else "champion retakes the lead on the candidate build")
+            v = verdicts.get(r["station"])
+            if v:
+                vcell = (f'{pill(v["verdict"])}<br>'
+                         f'<span class="muted">{html.escape(v["reason"])}</span>')
+            elif r["has_candidate"]:
+                vcell = '<span class="muted">no AI verdict recorded</span>'
+            else:
+                vcell = '<span class="muted">—</span>'
+            swrows += (
+                f'<tr><td><b>{html.escape(r["name"])}</b><br>'
+                f'<span class="muted">USGS {r["station"]}</span>{cand}</td>'
+                f'<td>{html.escape(r["current_model"])}<br>'
+                f'<span class="num">{fmt(r["champion_live_rmse"])}</span></td>'
+                f'<td>{html.escape(r["best_alternative_model"])}<br>'
+                f'<span class="num">{fmt(r["alternative_live_rmse"])}</span></td>'
+                f'<td class="num">{r["margin_pct"]:+.2f}%</td>'
+                f'<td>{html.escape(r["best_alternative_model"])} '
+                f'{fmt(r["alternative_candidate_rmse"])} vs '
+                f'{html.escape(r["current_model"])} '
+                f'{fmt(r["champion_candidate_rmse"])}<br>'
+                f'<span class="muted">{cross}</span></td>'
+                f'<td>{vcell}</td></tr>')
+        summ = sw.get("summary", {})
+        if sai.get("status") in ("ok", "dry_run"):
+            dry = (' <span class="pill warn">dry run — canned sample, '
+                   'no model was called</span>' if sai.get("dry_run")
+                   else "")
+            adj = ""
+            if sai.get("constraint_adjustments"):
+                items = "".join(
+                    f'<li>{html.escape(a)}</li>'
+                    for a in sai["constraint_adjustments"])
+                adj = ('<p class="kv"><b>Constraint adjustments '
+                       f'applied:</b></p><ul>{items}</ul>')
+            ai_swap = (
+                f'<p class="kv">AI review by <b>'
+                f'{html.escape(str(sai.get("model")))}</b>{dry}: '
+                f'{html.escape(sai.get("overall_recommendation") or "")}</p>'
+                f'{adj}')
+        elif sai.get("status") == "no_candidates":
+            ai_swap = ('<p class="kv">No swap candidates this cycle, '
+                       'so the AI swap review had nothing to review.</p>')
+        elif sai:
+            ai_swap = (
+                f'<p class="kv">No AI swap verdicts this cycle '
+                f'(status: {html.escape(str(sai.get("status")))}).</p>'
+                f'<p class="muted">{html.escape(sai.get("error") or "")}</p>')
+        else:
+            ai_swap = ('<p class="kv">No AI swap review was recorded '
+                       'for this cycle.</p>')
+        swap_body = f"""<p class="muted">The Evaluation agent above asks whether
+retraining the SAME champion helped. The swap advisor asks whether the
+champion is the right model at each station at all: it compares the live
+champion {html.escape(sw['champion'])}'s held-out error on the LIVE build
+(protocol A) against every other roster model's at the same station, on the
+same untouched WY2026 windows (drift/drift_report.json concept-drift bake).
+A station is a swap candidate when another model beats the champion there
+by at least {sw['margin_threshold_pct']:.1f}%. This cycle: <b>{summ.get('swap_candidates', 0)}
+candidate(s)</b> of {summ.get('stations_checked', 0)} stations; the champion is
+already best at {summ.get('champion_best_on_live_build', 0)}; another model leads
+inside the margin at {summ.get('within_margin', 0)}.</p>
+{ai_swap}
+<table><thead><tr><th>Station</th><th>Live model — live RMSE</th><th>Best alternative — live RMSE</th><th class="num">Margin</th><th>On the candidate build (protocol B)</th><th>AI verdict</th></tr></thead>
+<tbody>{swrows}</tbody></table>"""
+    parts.append(f"""<section id="sec-swaps"><h2>Model swap suggestions</h2>
+<div class="banner warnb"><b>Suggestions only.</b> A "suggest swap" verdict
+means the numbers favour a different roster model at that station — it
+changes nothing. The AI may only say "suggest swap" where the suggested
+model's held-out error actually beats the live champion's in the data
+above (re-checked in code), and any real swap is a human decision, taken
+outside this page, exactly like promotion.</div>
+{swap_body}
 </section>
 """)
 

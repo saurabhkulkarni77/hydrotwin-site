@@ -1,6 +1,6 @@
 {
  "schema": 1,
- "generated_at": "2026-12-25T16:46:21Z",
+ "generated_at": "2026-12-26T18:24:46Z",
  "repo": "saurabhkulkarni77/hydrotwin-site",
  "branch": "dev",
  "cycle": {
@@ -1550,115 +1550,445 @@
   "model": "Meta-Llama-3.2-3B-Instruct (local, llama.cpp) \u2014 same model as the Ask Twin bot",
   "endpoint": "local llama.cpp (llama-server)",
   "transport": "llama-server",
-  "generation_seconds": 255.2,
+  "generation_seconds": 202.8,
   "dry_run": false,
-  "generated_at": "2026-12-25T16:40:50Z",
+  "generated_at": "2026-12-26T18:11:58Z",
   "gate_constraint": "The strict improvement gate result from the Evaluation agent stands and the AI cannot override it. The AI output is advisory only: nothing promotes without human approval on this page.",
-  "overall_recommendation": "No overall recommendation available",
-  "rationale": "No overall recommendation is available as the Evaluation agent has not returned a verdict for all stations.",
+  "overall_recommendation": "No overall recommendation",
+  "rationale": "No overall recommendation",
   "stations": [
    {
     "station": "01463500",
     "name": "Delaware River at Trenton, NJ",
     "recommendation": "promote",
-    "reason": "The live RMSE is lower than the candidate RMSE, indicating an improvement in the model.",
+    "reason": "Low drift and good candidate RMSE",
     "gate_verdict": "accepted"
    },
    {
     "station": "01646500",
     "name": "Potomac River at Little Falls, MD (near Washington DC)",
     "recommendation": "promote",
-    "reason": "The live RMSE is lower than the candidate RMSE, indicating an improvement in the model.",
+    "reason": "Low drift and good candidate RMSE",
     "gate_verdict": "accepted"
    },
    {
     "station": "02320500",
     "name": "Suwannee River at Branford, FL",
     "recommendation": "retrain",
-    "reason": "The station has a data gap and a high drift PSI, indicating a need for retraining.",
+    "reason": "High drift and low live RMSE",
     "gate_verdict": "accepted"
    },
    {
     "station": "03294500",
     "name": "Ohio River at Louisville, KY",
     "recommendation": "keep live",
-    "reason": "The live RMSE is not significantly lower than the candidate RMSE, and the gate verdict is rejected, indicating that the current live build is acceptable.",
+    "reason": "No drift and good live RMSE",
     "gate_verdict": "rejected"
    },
    {
     "station": "05331000",
     "name": "Mississippi River at St. Paul, MN",
-    "recommendation": "retrain",
-    "reason": "The station has a data gap and a high drift PSI, indicating a need for retraining.",
+    "recommendation": "promote",
+    "reason": "Low drift and good candidate RMSE",
     "gate_verdict": "accepted"
    },
    {
     "station": "06214500",
     "name": "Yellowstone River at Billings, MT",
     "recommendation": "retrain",
-    "reason": "The station has a data gap and a high drift PSI, indicating a need for retraining.",
+    "reason": "High drift and low live RMSE",
     "gate_verdict": "rejected"
    },
    {
     "station": "06934500",
     "name": "Missouri River at Hermann, MO",
-    "recommendation": "retrain",
-    "reason": "The station has a data gap and a high drift PSI, indicating a need for retraining.",
+    "recommendation": "promote",
+    "reason": "Low drift and good candidate RMSE",
     "gate_verdict": "accepted"
    },
    {
     "station": "07374000",
     "name": "Mississippi River at Baton Rouge, LA",
-    "recommendation": "retrain",
-    "reason": "The station has a data gap and a high drift PSI, indicating a need for retraining.",
+    "recommendation": "promote",
+    "reason": "Low drift and good candidate RMSE",
     "gate_verdict": "accepted"
    },
    {
     "station": "08057000",
     "name": "Trinity River at Dallas, TX",
-    "recommendation": "retrain",
-    "reason": "The station has a data gap and a high drift PSI, indicating a need for retraining.",
+    "recommendation": "keep live",
+    "reason": "No drift and good live RMSE",
     "gate_verdict": "rejected"
    },
    {
     "station": "08158000",
     "name": "Colorado River at Austin, TX",
-    "recommendation": "retrain",
-    "reason": "The station has a data gap and a high drift PSI, indicating a need for retraining.",
+    "recommendation": "keep live",
+    "reason": "No drift and good live RMSE",
     "gate_verdict": "rejected"
    },
    {
     "station": "08313000",
     "name": "Rio Grande at Otowi Bridge, NM",
-    "recommendation": "retrain",
-    "reason": "The station has a data gap and a high drift PSI, indicating a need for retraining.",
+    "recommendation": "promote",
+    "reason": "Low drift and good candidate RMSE",
     "gate_verdict": "accepted"
    },
    {
     "station": "09380000",
     "name": "Colorado River at Lees Ferry, AZ",
-    "recommendation": "retrain",
-    "reason": "The station has a data gap and a high drift PSI, indicating a need for retraining.",
+    "recommendation": "promote",
+    "reason": "Low drift and good candidate RMSE",
     "gate_verdict": "accepted"
    },
    {
     "station": "11447650",
     "name": "Sacramento River at Freeport, CA",
-    "recommendation": "keep live",
-    "reason": "The live RMSE is not significantly lower than the candidate RMSE, and the gate verdict is rejected, indicating that the current live build is acceptable.",
+    "recommendation": "retrain",
+    "reason": "High drift and low live RMSE",
     "gate_verdict": "rejected"
    },
    {
     "station": "14105700",
     "name": "Columbia River at The Dalles, OR",
     "recommendation": "retrain",
-    "reason": "The station has a data gap and a high drift PSI, indicating a need for retraining.",
+    "reason": "High drift and low live RMSE",
     "gate_verdict": "rejected"
    }
   ],
   "constraint_adjustments": [],
   "error": null,
   "status": "ok"
+ },
+ "swap_advisor": {
+  "champion": "PILSTMv1",
+  "roster_models": [
+   "Transformer",
+   "GP Mat\u00e9rn",
+   "GP RBF",
+   "TFT",
+   "LSTM",
+   "ARIMA",
+   "SARIMA",
+   "PatchTST",
+   "PILSTMv1",
+   "GCN"
+  ],
+  "margin_threshold_pct": 2.0,
+  "basis": "Per-station, per-model held-out log-flow RMSE from drift/drift_report.json (concept_drift): live build = protocol A (train <= 2023-09-30, rmse_early), candidate build = protocol B (train <= 2024-09-30, rmse_late), both scored on the same untouched WY2026 windows.",
+  "stations": [
+   {
+    "station": "01463500",
+    "name": "Delaware River at Trenton, NJ",
+    "current_model": "PILSTMv1",
+    "data_status": "ok",
+    "has_candidate": false,
+    "champion_live_rmse": 0.3225,
+    "champion_candidate_rmse": 0.2987,
+    "best_alternative_model": "Transformer",
+    "alternative_live_rmse": 0.3161,
+    "alternative_candidate_rmse": 0.3066,
+    "margin_pct": 1.98,
+    "alternative_wins_on_candidate_build": false,
+    "n_windows": 2247
+   },
+   {
+    "station": "01646500",
+    "name": "Potomac River at Little Falls, MD (near Washington DC)",
+    "current_model": "PILSTMv1",
+    "data_status": "ok",
+    "has_candidate": false,
+    "champion_live_rmse": 0.4211,
+    "champion_candidate_rmse": 0.3982,
+    "best_alternative_model": "GCN",
+    "alternative_live_rmse": 0.4129,
+    "alternative_candidate_rmse": 0.4029,
+    "margin_pct": 1.95,
+    "alternative_wins_on_candidate_build": false,
+    "n_windows": 2513
+   },
+   {
+    "station": "02320500",
+    "name": "Suwannee River at Branford, FL",
+    "current_model": "PILSTMv1",
+    "data_status": "ok",
+    "has_candidate": true,
+    "champion_live_rmse": 0.06,
+    "champion_candidate_rmse": 0.057,
+    "best_alternative_model": "GP Mat\u00e9rn",
+    "alternative_live_rmse": 0.0519,
+    "alternative_candidate_rmse": 0.0567,
+    "margin_pct": 13.5,
+    "alternative_wins_on_candidate_build": true,
+    "n_windows": 2247
+   },
+   {
+    "station": "03294500",
+    "name": "Ohio River at Louisville, KY",
+    "current_model": "PILSTMv1",
+    "data_status": "ok",
+    "has_candidate": false,
+    "champion_live_rmse": 0.3501,
+    "champion_candidate_rmse": 0.3844,
+    "best_alternative_model": "Transformer",
+    "alternative_live_rmse": 0.3524,
+    "alternative_candidate_rmse": 0.3516,
+    "margin_pct": -0.66,
+    "alternative_wins_on_candidate_build": true,
+    "n_windows": 469
+   },
+   {
+    "station": "05331000",
+    "name": "Mississippi River at St. Paul, MN",
+    "current_model": "PILSTMv1",
+    "data_status": "ok",
+    "has_candidate": true,
+    "champion_live_rmse": 0.188,
+    "champion_candidate_rmse": 0.1768,
+    "best_alternative_model": "LSTM",
+    "alternative_live_rmse": 0.1797,
+    "alternative_candidate_rmse": 0.178,
+    "margin_pct": 4.41,
+    "alternative_wins_on_candidate_build": false,
+    "n_windows": 2513
+   },
+   {
+    "station": "06214500",
+    "name": "Yellowstone River at Billings, MT",
+    "current_model": "PILSTMv1",
+    "data_status": "ok",
+    "has_candidate": false,
+    "champion_live_rmse": 0.171,
+    "champion_candidate_rmse": 0.1778,
+    "best_alternative_model": "TFT",
+    "alternative_live_rmse": 0.1768,
+    "alternative_candidate_rmse": 0.1827,
+    "margin_pct": -3.39,
+    "alternative_wins_on_candidate_build": false,
+    "n_windows": 1953
+   },
+   {
+    "station": "06934500",
+    "name": "Missouri River at Hermann, MO",
+    "current_model": "PILSTMv1",
+    "data_status": "ok",
+    "has_candidate": true,
+    "champion_live_rmse": 0.2358,
+    "champion_candidate_rmse": 0.2305,
+    "best_alternative_model": "TFT",
+    "alternative_live_rmse": 0.2206,
+    "alternative_candidate_rmse": 0.2407,
+    "margin_pct": 6.45,
+    "alternative_wins_on_candidate_build": false,
+    "n_windows": 2513
+   },
+   {
+    "station": "07374000",
+    "name": "Mississippi River at Baton Rouge, LA",
+    "current_model": "PILSTMv1",
+    "data_status": "ok",
+    "has_candidate": true,
+    "champion_live_rmse": 0.1162,
+    "champion_candidate_rmse": 0.1105,
+    "best_alternative_model": "Transformer",
+    "alternative_live_rmse": 0.106,
+    "alternative_candidate_rmse": 0.1029,
+    "margin_pct": 8.78,
+    "alternative_wins_on_candidate_build": true,
+    "n_windows": 2247
+   },
+   {
+    "station": "08057000",
+    "name": "Trinity River at Dallas, TX",
+    "current_model": "PILSTMv1",
+    "data_status": "ok",
+    "has_candidate": false,
+    "champion_live_rmse": 0.6705,
+    "champion_candidate_rmse": 0.736,
+    "best_alternative_model": "LSTM",
+    "alternative_live_rmse": 0.6673,
+    "alternative_candidate_rmse": 0.7012,
+    "margin_pct": 0.48,
+    "alternative_wins_on_candidate_build": true,
+    "n_windows": 2107
+   },
+   {
+    "station": "08158000",
+    "name": "Colorado River at Austin, TX",
+    "current_model": "PILSTMv1",
+    "data_status": "ok",
+    "has_candidate": false,
+    "champion_live_rmse": 0.6049,
+    "champion_candidate_rmse": 0.6263,
+    "best_alternative_model": "LSTM",
+    "alternative_live_rmse": 0.6185,
+    "alternative_candidate_rmse": 0.6442,
+    "margin_pct": -2.25,
+    "alternative_wins_on_candidate_build": false,
+    "n_windows": 2513
+   },
+   {
+    "station": "08313000",
+    "name": "Rio Grande at Otowi Bridge, NM",
+    "current_model": "PILSTMv1",
+    "data_status": "ok",
+    "has_candidate": true,
+    "champion_live_rmse": 0.2963,
+    "champion_candidate_rmse": 0.2904,
+    "best_alternative_model": "GCN",
+    "alternative_live_rmse": 0.2639,
+    "alternative_candidate_rmse": 0.2673,
+    "margin_pct": 10.93,
+    "alternative_wins_on_candidate_build": true,
+    "n_windows": 2513
+   },
+   {
+    "station": "09380000",
+    "name": "Colorado River at Lees Ferry, AZ",
+    "current_model": "PILSTMv1",
+    "data_status": "ok",
+    "has_candidate": true,
+    "champion_live_rmse": 0.0641,
+    "champion_candidate_rmse": 0.0625,
+    "best_alternative_model": "PatchTST",
+    "alternative_live_rmse": 0.0592,
+    "alternative_candidate_rmse": 0.0581,
+    "margin_pct": 7.64,
+    "alternative_wins_on_candidate_build": true,
+    "n_windows": 2254
+   },
+   {
+    "station": "11447650",
+    "name": "Sacramento River at Freeport, CA",
+    "current_model": "PILSTMv1",
+    "data_status": "ok",
+    "has_candidate": false,
+    "champion_live_rmse": 0.2032,
+    "champion_candidate_rmse": 0.2134,
+    "best_alternative_model": "GP RBF",
+    "alternative_live_rmse": 0.2005,
+    "alternative_candidate_rmse": 0.2107,
+    "margin_pct": 1.33,
+    "alternative_wins_on_candidate_build": true,
+    "n_windows": 2513
+   },
+   {
+    "station": "14105700",
+    "name": "Columbia River at The Dalles, OR",
+    "current_model": "PILSTMv1",
+    "data_status": "ok",
+    "has_candidate": true,
+    "champion_live_rmse": 0.1116,
+    "champion_candidate_rmse": 0.1126,
+    "best_alternative_model": "TFT",
+    "alternative_live_rmse": 0.1086,
+    "alternative_candidate_rmse": 0.1106,
+    "margin_pct": 2.69,
+    "alternative_wins_on_candidate_build": true,
+    "n_windows": 2506
+   }
+  ],
+  "summary": {
+   "stations_checked": 14,
+   "swap_candidates": 7,
+   "champion_best_on_live_build": 3,
+   "within_margin": 4,
+   "insufficient_data": 0
+  },
+  "ai_agent": {
+   "advisory_only": true,
+   "backend": "llama-local",
+   "model": "Meta-Llama-3.2-3B-Instruct (local, llama.cpp) \u2014 same model as the Ask Twin bot",
+   "endpoint": "local llama.cpp (llama-server)",
+   "transport": "llama-server",
+   "generation_seconds": 88.9,
+   "dry_run": false,
+   "generated_at": "2026-12-26T18:22:40Z",
+   "gate_constraint": "A swap is only ever a suggestion. 'suggest swap' is allowed only where the suggested model's held-out error on the live build actually beats the live champion's in the supplied data; that is re-checked in code. Nothing changes live without human approval.",
+   "overall_recommendation": "No overall recommendation provided",
+   "verdicts": [
+    {
+     "station": "02320500",
+     "name": "Suwannee River at Branford, FL",
+     "current_model": "PILSTMv1",
+     "suggested_model": "GP Mat\u00e9rn",
+     "champion_live_rmse": 0.06,
+     "suggested_live_rmse": 0.0519,
+     "margin_pct": 13.5,
+     "verdict": "suggest swap",
+     "reason": "The suggested model beats the champion on both the live build and the candidate build."
+    },
+    {
+     "station": "05331000",
+     "name": "Mississippi River at St. Paul, MN",
+     "current_model": "PILSTMv1",
+     "suggested_model": "LSTM",
+     "champion_live_rmse": 0.188,
+     "suggested_live_rmse": 0.1797,
+     "margin_pct": 4.41,
+     "verdict": "needs a retrain-cycle test",
+     "reason": "The suggested model beats the champion on the live build but not on the candidate build."
+    },
+    {
+     "station": "06934500",
+     "name": "Missouri River at Hermann, MO",
+     "current_model": "PILSTMv1",
+     "suggested_model": "TFT",
+     "champion_live_rmse": 0.2358,
+     "suggested_live_rmse": 0.2206,
+     "margin_pct": 6.45,
+     "verdict": "keep current",
+     "reason": "The margin is not sufficient to justify a swap."
+    },
+    {
+     "station": "07374000",
+     "name": "Mississippi River at Baton Rouge, LA",
+     "current_model": "PILSTMv1",
+     "suggested_model": "Transformer",
+     "champion_live_rmse": 0.1162,
+     "suggested_live_rmse": 0.106,
+     "margin_pct": 8.78,
+     "verdict": "suggest swap",
+     "reason": "The suggested model beats the champion on both the live build and the candidate build."
+    },
+    {
+     "station": "08313000",
+     "name": "Rio Grande at Otowi Bridge, NM",
+     "current_model": "PILSTMv1",
+     "suggested_model": "GCN",
+     "champion_live_rmse": 0.2963,
+     "suggested_live_rmse": 0.2639,
+     "margin_pct": 10.93,
+     "verdict": "suggest swap",
+     "reason": "The suggested model beats the champion on both the live build and the candidate build."
+    },
+    {
+     "station": "09380000",
+     "name": "Colorado River at Lees Ferry, AZ",
+     "current_model": "PILSTMv1",
+     "suggested_model": "PatchTST",
+     "champion_live_rmse": 0.0641,
+     "suggested_live_rmse": 0.0592,
+     "margin_pct": 7.64,
+     "verdict": "suggest swap",
+     "reason": "The suggested model beats the champion on both the live build and the candidate build."
+    },
+    {
+     "station": "14105700",
+     "name": "Columbia River at The Dalles, OR",
+     "current_model": "PILSTMv1",
+     "suggested_model": "TFT",
+     "champion_live_rmse": 0.1116,
+     "suggested_live_rmse": 0.1086,
+     "margin_pct": 2.69,
+     "verdict": "keep current",
+     "reason": "The margin is not sufficient to justify a swap."
+    }
+   ],
+   "constraint_adjustments": [],
+   "error": null,
+   "status": "ok"
+  }
  },
  "board": [
   {
@@ -1904,8 +2234,20 @@
    "text": "Live PILSTMv1 monthly held-out error recomputed from the baked chart3d predictions vs observed flow, test era WY2025-2026: pooled RMSE 0.2171, early-retrain trigger at 0.2713 (x1.25). No month crossed the trigger."
   },
   {
+   "agent": "Swap advisor",
+   "text": "Compared live champion PILSTMv1 against the other 9 roster models at 14 stations on the live build (protocol A, same WY2026 windows). 7 swap candidate(s) beat the champion by at least 2.0%: 02320500 (Suwannee River at Branford, FL): GP Mat\u00e9rn 0.0519 vs live PILSTMv1 0.06 (+13.50%, also wins on the candidate build); 05331000 (Mississippi River at St. Paul, MN): LSTM 0.1797 vs live PILSTMv1 0.188 (+4.41%, champion retakes the lead on the candidate build); 06934500 (Missouri River at Hermann, MO): TFT 0.2206 vs live PILSTMv1 0.2358 (+6.45%, champion retakes the lead on the candidate build); 07374000 (Mississippi River at Baton Rouge, LA): Transformer 0.106 vs live PILSTMv1 0.1162 (+8.78%, also wins on the candidate build); 08313000 (Rio Grande at Otowi Bridge, NM): GCN 0.2639 vs live PILSTMv1 0.2963 (+10.93%, also wins on the candidate build); 09380000 (Colorado River at Lees Ferry, AZ): PatchTST 0.0592 vs live PILSTMv1 0.0641 (+7.64%, also wins on the candidate build); 14105700 (Columbia River at The Dalles, OR): TFT 0.1086 vs live PILSTMv1 0.1116 (+2.69%, also wins on the candidate build)."
+  },
+  {
+   "agent": "Swap advisor",
+   "text": "Champion is already the best roster model on the live build at 3 station(s); another model leads but inside the margin at 4; insufficient per-model data at 0. These are suggestions only \u2014 a swap changes nothing live without human approval."
+  },
+  {
    "agent": "AI agent",
-   "text": "LLM Meta-Llama-3.2-3B-Instruct (local, llama.cpp) \u2014 same model as the Ask Twin bot read the four agents' evidence and gave an advisory recommendation via llama-server in 255.2s. Per station: keep live: 2, promote: 2, retrain: 10. Overall: No overall recommendation available Advisory only \u2014 the gate stands and promotion still needs human approval."
+   "text": "LLM Meta-Llama-3.2-3B-Instruct (local, llama.cpp) \u2014 same model as the Ask Twin bot read the four agents' evidence and gave an advisory recommendation via llama-server in 202.8s. Per station: keep live: 3, promote: 7, retrain: 4. Overall: No overall recommendation Advisory only \u2014 the gate stands and promotion still needs human approval."
+  },
+  {
+   "agent": "AI swap review",
+   "text": "LLM Meta-Llama-3.2-3B-Instruct (local, llama.cpp) \u2014 same model as the Ask Twin bot reviewed the swap candidates and gave advisory verdicts via llama-server in 88.9s. Per candidate: keep current: 2, needs a retrain-cycle test: 1, suggest swap: 4. Overall: No overall recommendation provided Advisory only \u2014 nothing changes live without human approval."
   },
   {
    "agent": "Orchestrator",

@@ -17,6 +17,7 @@ snapshot pattern as `mlops.html` / `mlops-status.json`.
 | **3 · Evaluation agent** | The gatekeeper. Compares the candidate against the live build per station and pooled, on held-out data. A candidate is accepted only if its error **strictly improves**; any worsening is rejected. Accepted candidates are listed as *Waiting on you* — promotion stays a human dev → main decision. |
 | **4 · Drift agent** | Reads the baked PSI drift results (`drift/drift_report.json`) and flags stations above PSI 0.25 for early retraining; recomputes the live daily champion's monthly held-out error from the baked `chart3d` predictions vs observed flow over the test era and flags months above the trigger (test-era pooled RMSE × 1.25). |
 | **5 · AI agent** | An LLM step (`orchestration/llm_agent.py`) that runs after the four rule-based agents, reads their combined evidence, and adds an **advisory** per-station recommendation with a plain-language rationale. It decides nothing — see below. |
+| **6 · Swap advisor + AI swap review** | A rule-based step (`orchestration/swap_advisor.py`) that asks whether the live champion is even the right model per station: it compares the champion's held-out error on the live build (protocol A) against every other roster model's at the same station (same WY2026 windows, `drift/drift_report.json`) and records a **swap candidate** where another model wins by ≥ 2%. The AI agent then reviews each candidate (`llm_agent.run_swap_agent`) and returns an advisory verdict per candidate — `suggest swap` / `keep current` / `needs a retrain-cycle test` — rendered in the "Model swap suggestions" section of the page. |
 
 ## AI agent (LLM step)
 
@@ -85,6 +86,12 @@ breaks because of this step.
   code and the adjustment is recorded in `constraint_adjustments`.
 * The AI output is **advisory only**. Nothing promotes without human
   approval on the page; promotion remains a human dev → main decision.
+* For the swap review: `suggest swap` is allowed only where the
+  suggested model's held-out error on the live build actually beats
+  the live champion's in the supplied data — re-checked numerically
+  in code (`parse_and_validate_swaps`); anything else is downgraded
+  to `keep current` with the adjustment recorded. A swap changes
+  nothing live without human approval, exactly like a promotion.
 
 **Dry run** — exercises the full pipeline with no token and no
 network. A canned sample LLM response (derived from the actual gate
